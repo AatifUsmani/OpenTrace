@@ -1,0 +1,24 @@
+# Python environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+build/
+
+# Local configuration and databases
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+
+# Private local export staging (never commit personal exports)
+private-data/
+personal-exports/
+data/private/
