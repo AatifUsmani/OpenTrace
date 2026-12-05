@@ -17,6 +17,9 @@ build/
 *.db
 *.sqlite
 *.sqlite3
+*.zip
+*.log
+logs/
 
 # Private local export staging (never commit personal exports)
 private-data/
