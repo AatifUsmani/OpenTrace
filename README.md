@@ -2,11 +2,10 @@
 
 OpenTrace Core is a local-first foundation for importing and understanding data exports that an individual owns or is permitted to use.
 
-The initial source scope is the Instagram advertising-information folder from an already unpacked export. Support is confirmed independently for each JSON file; `ads_viewed.json` is the first implementation candidate, not a claim that the other files share its schema or are already supported. See [docs/supported-sources.md](docs/supported-sources.md) for statuses and limitations. An export is not a complete account of everything a provider knows or holds.
+The initial source scope is the Instagram advertising-information folder from an already unpacked export. Support will be confirmed independently for each JSON file. See [docs/supported-sources.md](docs/supported-sources.md) for statuses and limitations. An export is not a complete account of everything a provider knows or holds.
 
 ## Privacy and safety
 
-- Never commit real personal exports, derived private data, credentials, or screenshots containing private data.
 - Core import is intended to make no app-initiated outbound network requests. Future local UI services are intended to bind to loopback by default.
 - SQLite does not provide automatic encryption; no at-rest encryption guarantee is made.
 
@@ -14,10 +13,10 @@ The initial source scope is the Instagram advertising-information folder from an
 
 Prerequisites: Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
 
-From the repository root, install the exact locked development dependencies:
+From the repository root, one command creates/synchronizes the virtual environment, installs the locked development dependencies, and installs the local CLI:
 
 ```sh
-uv sync --locked --no-install-project
+uv sync --locked
 ```
 
 Run the same checks used by CI:
@@ -26,9 +25,31 @@ Run the same checks used by CI:
 uv run --locked ruff format --check .
 uv run --locked ruff check .
 uv run --locked pytest
+uv run --locked opentrace --help
 ```
 
-These tests use local files and the Python standard library; they do not need an export, database server, or external service. Dependency installation may need network access the first time. After dependencies are cached, run the checks offline with `uv run --offline --locked ...`.
+After dependencies are cached, checks and CLI commands work offline with `uv run --offline --locked ...`. Tests use temporary local paths and synthetic data; they do not need a real export, a database server, or an external service.
+
+## Local configuration and CLI
+
+OpenTrace does not create its data directory or database merely by loading configuration or showing help. Defaults are under the current user's application-data directory. Override paths with `OPENTRACE_DATA_DIR` and `OPENTRACE_DB_PATH`:
+
+```sh
+OPENTRACE_DATA_DIR="$HOME/opentrace-local" uv run --locked opentrace inspect
+OPENTRACE_DB_PATH="$HOME/opentrace-local/custom.sqlite3" uv run --locked opentrace inspect
+```
+
+The `inspect` command reports configured paths and whether they exist. `import` and `summary` are intentionally honest stubs: import does not open its input, and summary does not open a database until those features are implemented.
+
+## Synthetic fixture generator
+
+Generate five synthetic input classes (normal, duplicate, malformed JSON, missing field, and a hostile ZIP path entry) in an ignored output directory:
+
+```sh
+uv run --locked python scripts/generate_synthetic_fixtures.py --output-dir .opentrace-fixtures
+```
+
+The generated files contain only synthetic values. Never direct the generator at a directory containing personal exports; the generator overwrites files with its own fixed fixture names.
 
 ## Project documentation
 

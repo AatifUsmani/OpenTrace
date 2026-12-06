@@ -1,28 +1,31 @@
 # Supported Sources and Formats
 
-**Status:** Initial schema inventory; no importer is implemented yet. “Observed” refers to the user's local export samples and follow-up descriptions, not a provider-guaranteed schema or a claim that the application supports the file.
+**Status:** Initial schema inventory; no importer is implemented yet. “Observed” refers to the user's local export samples and follow-up descriptions.
 
 ## Initial source scope
 
-The first-source scope is the Instagram advertising-information folder inventory. The user supplied samples for the files below and reports that several share a broad family of fields (`timestamp`, `media`, `label_values`, and nested `label`/`value`/`href`/`vec`/`dict`/`title` fields). This is a useful shared parsing pattern, but not one uniform schema: file-specific event meaning, nesting, optional fields, and record boundaries still matter.
+The initial source is the Instagram advertising-information folder. The reviewed files share recurring JSON structures, but their fields and meanings vary by file. Support is therefore tracked per file; shared parsing logic must not imply that different records have the same meaning.
 
-All examples and values in this document are intentionally redacted. Do not copy real values from exports into documentation, tests, issues, or CI artifacts.
+### `ads_viewed.json`
+
+**Observed sample structure** — based on a locally reviewed export sample; this documents the observed shape, not every possible export variant.
+
+- The JSON root is an array of records.
+- Each observed record has:
+  - `timestamp`: integer Unix timestamp in seconds.
+  - `media`: array; it was empty in the reviewed sample, so the shape of nonempty entries is not established.
+  - `label_values`: array of labeled fields and grouped values.
+- Entries in `label_values` use these observed forms:
+  - **Labeled value:** `label` (string), optionally `value` (string) and `href` (string).
+  - **Labeled vector:** `label` (string) and `vec` (array). The observed vectors were empty.
+  - **Group:** `title` (string) and `dict` (array). Group entries can themselves contain `title` and `dict`; nested leaf entries use `label` and may include `value`, `href`, or `timestamp_value`.
+- Observed labels include `Ad library public URL`, `Brand partner`, `Brand partner's profile`, `URL`, `Caption`, `Title`, `Hashtags`, and `Owner`.
+- The `Owner` group contains nested fields labeled `URL`, `Name`, and `Username`.
+- Empty arrays, empty strings, absent fields, and nonempty values are distinct input cases and must not be silently treated as equivalent.
+
+This sample provides a concrete starting shape for the `ads_viewed.json` adapter and synthetic tests. It does not establish that every record has all these fields, that `media` is always empty, or that the format is stable across export versions.
 
 ## Per-file schema observations
-
-| Provider/source file                                                                         | Observed shape from supplied samples                                                                                                                                                                                        | Status and notes                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Instagram `ads_and_topics/ads_viewed.json`                                                   | Top-level array of records. Records include a timestamp, `media` array, and `label_values` array. Labeled entries can carry values/URLs and nested dictionaries or vectors; entries may be empty or omit `value`.           | **Sample observed; implementation and tests pending.** First implementation candidate. Do not assume every label is present or has the same value type.                                                                                                                     |
-| Instagram `ads_and_topics/in_app_message.json`                                               | Top-level array of records with timestamp, `media`, and labeled values. Labels describe a message, click/action type, and count; the count is represented as text in the sample.                                            | **Sample observed; implementation and tests pending.** Treat as an interaction event, not an ad impression. Numeric interpretation of the count needs an explicit validation rule.                                                                                          |
-| Instagram `ads_and_topics/posts_viewed.json`                                                 | Top-level array, broadly similar to `ads_viewed.json`; labeled values include post URL/caption-like fields and nested owner/hashtag structures. Some labels can appear without a value.                                     | **Sample observed; implementation and tests pending.** Similar container shape does not establish identical semantics.                                                                                                                                                      |
-| Instagram `ads_and_topics/posts_you're_not_interested_in.json`                               | Top-level array with timestamp, `media`, and `label_values`; sample includes source/surface labels and nested media details with owner/hashtag data.                                                                        | **Sample observed; implementation and tests pending.** Preserve the explicit “not interested” action and source/surface rather than mapping it to a generic view.                                                                                                           |
-| Instagram `ads_and_topics/profiles_you're_not_interested_in.json`                            | User reports the same broad schema as `posts_you're_not_interested_in.json`.                                                                                                                                                | **Shape reported; implementation and tests pending.** Confirm profile-specific differences with redacted field/type notes; preserve profile vs. post distinctions.                                                                                                          |
-| Instagram `ads_and_topics/suggested_profiles_viewed.json`                                    | User reports the same broad schema as `posts_you're_not_interested_in.json`.                                                                                                                                                | **Shape reported; implementation and tests pending.** Confirm profile-view semantics and file-specific fields before mapping.                                                                                                                                               |
-| Instagram `ads_and_topics/videos_watched.json`                                               | User reports the same broad schema as `posts_viewed.json`.                                                                                                                                                                  | **Shape reported; implementation and tests pending.** Preserve watched-video as a distinct event kind.                                                                                                                                                                      |
-| Instagram `instagram_ads_and_businesses/ad_preferences.json`                                 | Record-shaped data with timestamp, `media`, and labeled values. Nested dictionaries include consent/preference-related fields and event history; nested event time appears as `timestamp_value`. Some labels have no value. | **Sample observed; implementation and tests pending.** Keep top-level timestamp distinct from nested event timestamps and do not infer consent state from a missing value.                                                                                                  |
-| Instagram `instagram_ads_and_businesses/advertisers_using_your_activity_or_information.json` | Supplied partial object has `media` and `label_values`; a labeled entry contains a `vec` list of advertiser values.                                                                                                         | **Partial sample observed; implementation and tests pending.** The excerpt is truncated, so complete top-level shape and closure are unknown. Treat listed advertisers as provider-supplied export content, not proof of a direct relationship or a complete audience list. |
-| Instagram `instagram_ads_and_businesses/information_you've_submitted_to_advertisers.json`    | Top-level array of records with timestamp, `media`, and labeled values; includes question/answer-like entries and a nested `timestamp_value` for last-updated time.                                                         | **Sample observed; implementation and tests pending.** Potentially highly sensitive; minimize retained values and never log payloads.                                                                                                                                       |
-| Instagram `instagram_ads_and_businesses/other_categories_used_to_reach_you.json`             | Supplied partial object has `media` and `label_values`; a labeled entry may contain a `vec` list of category values.                                                                                                        | **Partial sample observed; implementation and tests pending.** The excerpt is truncated. Treat categories as provider-supplied descriptions, not verified facts about the user.                                                                                             |
 
 ## Parsing and schema policy
 
@@ -31,7 +34,7 @@ All examples and values in this document are intentionally redacted. Do not copy
 - Preserve distinctions between event types (for example, viewed, watched, dismissed, and marked not interested), preference state, advertiser lists, and provider-supplied categories.
 - A label without a `value` is not automatically malformed. Handle optional `value`, `href`, `vec`, `dict`, `title`, and timestamp fields according to per-file rules.
 - Treat timestamps as source values until their units, timezone interpretation, and conversion behavior are confirmed and tested. Keep record-level timestamps separate from nested `timestamp_value` event times.
-- One supplied caption sample appears to contain mojibake. Preserve source text as evidence and test/diagnose encoding before any repair; do not silently rewrite text based on a guess.
+- One supplied caption sample appears to contain mojibake(encoding). Preserve source text as evidence and test/diagnose encoding before any repair; do not silently rewrite text based on a guess.
 - The observed structures come from one export and are not a formal provider schema or a guarantee of future stability. Schema drift and account-to-account variation remain expected.
 - “Sample observed” means the structure was described from a sample. “Supported” will mean parsing, canonical mapping, malformed/variant behavior, and failure handling have synthetic tests and the file is deliberately listed as supported. None of the listed files is supported by the application yet.
 - Unknown fields may be ignored for canonical interpretation, but must not be presented as understood. Retaining raw source fragments is a separate privacy decision and is not implied by this document.
@@ -40,10 +43,10 @@ All examples and values in this document are intentionally redacted. Do not copy
 
 | Source/layout                                      | Status      | Notes                                                                                            |
 | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
-| Other Instagram/Meta product folders or files      | Unsupported | No general Meta or Instagram import claim.                                                       |
-| Facebook-labelled archive in the downloaded export | Unsupported | The initial importer does not open or extract archives. Do not infer contents from the filename. |
-| HTML, CSV, PDF, and other non-JSON inputs          | Unsupported | No parser or conversion path is defined.                                                         |
-| Arbitrary ZIP or other archive layouts             | Unsupported | Archive extraction is deferred pending threat-model policy and security tests.                   |
+| Other Instagram/Meta product folders or files      | Unsupported |
+| Facebook-labelled archive in the downloaded export | Unsupported |
+| HTML, CSV, PDF, and other non-JSON inputs          | Unsupported |
+| Arbitrary ZIP or other archive layouts             | Unsupported |
 
 ## Updating this document
 
