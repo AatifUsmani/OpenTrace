@@ -80,10 +80,9 @@ The first importer is limited to one provider and the Instagram advertising-info
     - `advertisers_using_your_activity_or_information.json` — observed; canonical mapping and tests pending.
     - `information_you've_submitted_to_advertisers.json` — observed; canonical mapping and tests pending; may contain personal information, so handle as sensitive if supported later.
     - `other_categories_used_to_reach_you.json` — observed; canonical mapping and tests pending; provider-supplied categories must not be presented as verified facts about the user.
-- **Initial source scope:** Instagram advertising-information folder; per-file implementation and support are confirmed individually. `ads_viewed.json` is the first implementation candidate.
-- **Observed structure:** Samples supplied for the listed files show recurring JSON fields and nested containers, including timestamps, `media`, and labeled/nested values such as `label_values`, `label`, `value`, `href`, `vec`, `dict`, and `title`; some nested times use `timestamp_value`. Presence, root shape, nesting, and meaning vary by file. These observations describe one export and are not a provider schema guarantee. Partial samples are marked in [supported-sources.md](supported-sources.md).
+- **Initial source scope:** Instagram advertising-information folder; per-file implementation and support are confirmed individually. `ads_viewed.json` is first.
 - **Rationale:** This folder contains several useful, related advertising-information categories, while per-file validation avoids assuming that they share a schema or meaning.
-- **Status:** The user has inspected and supplied representative schema samples or structure descriptions for the listed files. Implementation still needs per-file canonical mappings and synthetic tests for field variations and failure behavior; truncated samples need confirmation from redacted field/type notes. Real export values and export-specific sizes/counts do not belong in this document or repository.
+- **Status:** Working on first importer.
 
 ## 7. Open questions
 

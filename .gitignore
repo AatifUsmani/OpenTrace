@@ -3,7 +3,12 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
 .coverage
+coverage.xml
+*.egg-info/
 
 # Frontend dependencies and build output
 node_modules/
@@ -18,8 +23,13 @@ build/
 *.sqlite
 *.sqlite3
 *.zip
+*.tar
+*.tar.gz
+*.tgz
 *.log
 logs/
+.opentrace-fixtures/
+.DS_Store
 
 # Private local export staging (never commit personal exports)
 private-data/

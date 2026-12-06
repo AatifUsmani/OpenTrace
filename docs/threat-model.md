@@ -42,7 +42,7 @@ The primary user is an individual inspecting exports they own or are permitted t
 
 ## Initial mitigations and verification
 
-- First importer accepts selected JSON files from the documented Instagram advertising-information inventory; each file is validated independently. It does not unpack the Facebook-labelled or any other archive.
+- First importer accepts selected JSON files from the documented Instagram advertising-information inventory; each file is validated independently.
 - Use per-file synthetic fixtures with redacted structure, including missing fields, wrong types, malformed JSON, unexpected nested values, and large-input boundary cases.
 - Test that an import failure does not leave unintended partial writes and that repeated input is idempotent.
 - Test logs and error responses for accidental payload disclosure.
