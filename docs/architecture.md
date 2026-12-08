@@ -38,6 +38,14 @@ The first-source scope is the Instagram advertising-information folder inventory
 - Define idempotency based on stable source identity when available; otherwise document and test a deterministic fallback before claiming duplicate prevention.
 - Insights must link to the records and source provenance that support them.
 
+## Question-driven exploration and interpretation
+
+- Design the experience to help users move from a broad archive to a question, then to relevant records and an inspectable explanation—not merely expose raw records in a different view.
+- Prefer transparent deterministic capabilities first: search, filtering, grouping, timelines, coverage summaries, and explicit relationships between records.
+- Keep provider-reported labels, recorded events, computed aggregates, and inferred interpretations distinguishable in both storage and presentation. Do not equate an exported event with attention, preference, intent, or causation.
+- Make gaps and uncertainty visible. An export may not contain the evidence needed to answer a question, and the system should be able to say so.
+- Treat local AI as deferred research, not a foundational dependency. Evaluate it only for a defined task against a deterministic baseline after retrieval and provenance are reliable. Any generated interpretation must be grounded in retrieved local records, cite its evidence, disclose uncertainty, and remain inspectable; no export data is sent to a cloud AI service.
+
 ## Operational and privacy boundaries
 
 - Core parsing, validation, normalization, and persistence must work offline and make no app-initiated outbound requests.
