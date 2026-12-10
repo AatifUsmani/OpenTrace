@@ -4,6 +4,8 @@
 - **Date:** 2026-12-04
 - **Decision owners:** OpenTrace Core maintainers
 
+> **Scope note:** This ADR records the original long-term OpenTrace Core storage decision. The separate, time-boxed Relate hackathon track intentionally uses embedded Relate as its graph source of truth; see [Hackathon Phase 1](../hackathon-phase-1-relate.md). That experiment does not amend this ADR for the long-term project.
+
 ## Context
 
 OpenTrace Core is initially a local-first, single-user data portability tool. It needs durable records, migrations, provenance, and relationships that can support timeline/search features and later graph visualization. The project is early, the data volume and query patterns are not yet measured, and operational simplicity matters.

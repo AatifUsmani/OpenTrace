@@ -2,6 +2,8 @@
 
 **Status:** Initial architecture baseline.
 
+**Scope note:** This describes the long-term OpenTrace Core baseline. The Relate hackathon build is a time-boxed track with its own verified decisions in [Hackathon Phase 1](hackathon-phase-1-relate.md); it does not retroactively replace this baseline or [ADR-0001](adr/0001-sqlite-initial-storage.md).
+
 ## Goals
 
 - Process user-owned exports locally and support the core import workflow without outbound network access.
@@ -13,10 +15,10 @@
 
 OpenTrace starts as a modular local application, not a distributed system:
 
-1. A local user selects supported JSON files from the Instagram advertising-information folders of an already unpacked export.
-2. A provider adapter parses the source structure and validates recognized records.
+1. A local user selects one loose JSON file from the Instagram advertising-information folders of an already unpacked export. Folder selection can later discover multiple supported JSON files and process each independently.
+2. A JSON input boundary reads and decodes the selected file; a provider adapter recognizes that provider/category's structure and validates its records.
 3. A normalization layer maps recognized values to a versioned canonical representation. Unknown or invalid fields are not silently assigned meanings.
-4. Persistence stores canonical records, import/run metadata, and source provenance in SQLite through SQLAlchemy; Alembic manages schema migrations.
+4. **Long-term baseline:** persistence stores canonical records, import/run metadata, and source provenance in SQLite through SQLAlchemy; Alembic manages schema migrations. **Hackathon track:** Relate is the graph source of truth, as verified in the Phase 1 spike; do not build SQLite persistence in parallel for the hackathon without a demonstrated need.
 5. A local API and UI can later expose user-controlled inspection. The API binds to loopback by default; it is not a security boundary against other software running as the same OS user.
 
 The first-source scope is the Instagram advertising-information folder inventory. The user has inspected the files and reports recurring JSON fields with per-file variations. `ads_viewed.json` is the first candidate to implement; each file still needs its own canonical mapping and synthetic tests. Shared fields do not imply shared meaning. See [supported-sources.md](supported-sources.md).
@@ -24,10 +26,12 @@ The first-source scope is the Instagram advertising-information folder inventory
 ## Module boundaries
 
 - **Import orchestration:** input selection, import-run status, counts, and error reporting.
+- **Safe input boundary:** for the original baseline, bounded loose-JSON reads, path/resource checks, decoding, and JSON parsing are the first step. The hackathon may add safe ZIP-member selection as a container concern; it does not imply parsing image, video, or audio formats.
 - **Provider adapters:** source-specific discovery and parsing, with per-file field validation, canonical mapping, tests, and support status; no provider-specific assumptions in canonical storage.
+- **Ingestion contracts:** adapter protocol, provenance envelope, record outcomes, and payload-free reports, defined in [ADR-0002](adr/0002-ingestion-contracts.md). Contracts do not imply that archive/file readers or an importer are implemented.
 - **Canonical model:** versioned, provider-neutral types for supported records, with explicit optionality and timestamp semantics.
 - **Provenance:** provider, source file, source location when available, parser/version, and import identity.
-- **Persistence:** SQLite repositories and migrations; avoid coupling parser code to ORM models.
+- **Persistence:** SQLite repositories and migrations for the long-term baseline; Relate repositories for the hackathon graph. Keep provider parsing independent of either storage API.
 - **Presentation/API:** local inspection and understandable status/error messages. Do not expose raw private values in logs by default.
 
 ## Data and identity principles
@@ -50,12 +54,12 @@ The first-source scope is the Instagram advertising-information folder inventory
 
 - Core parsing, validation, normalization, and persistence must work offline and make no app-initiated outbound requests.
 - The first importer accepts selected JSON files from the documented advertising-information inventory; archive extraction and files outside that inventory are deferred until archive policy and security limits are designed.
-- SQLite is local storage, not automatic encryption. Data-at-rest protection depends on OS/device controls unless a future encryption design is separately reviewed.
+- SQLite, when used by the long-term baseline, is local storage and not automatic encryption. The hackathon's Relate store also requires an explicit local-data protection design; do not imply that embedding either database provides encryption.
 - Do not log record payloads, captions, contact details, or other export values. Test/demo inputs are synthetic.
 
 ## Deliberately deferred
 
-Cloud services, distributed queues, graph databases, vector databases, general-purpose agents, cross-provider identity resolution, and automatic archive extraction are excluded until a demonstrated requirement justifies them. Graph visualization can initially consume graph-shaped data derived from relational records; see [ADR-0001](adr/0001-sqlite-initial-storage.md).
+For the long-term baseline, cloud services, distributed queues, graph databases, vector databases, general-purpose agents, cross-provider identity resolution, and automatic archive extraction are excluded until a demonstrated requirement justifies them. The hackathon is an explicit, time-boxed exception for evaluating embedded Relate, not a general reversal of that baseline. Graph visualization in the original baseline can consume graph-shaped data derived from relational records; see [ADR-0001](adr/0001-sqlite-initial-storage.md).
 
 ## Verification expectations
 
