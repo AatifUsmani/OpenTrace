@@ -14,11 +14,11 @@ ZIP archives are not part of the current input implementation. If added later, Z
 
 The first adapter increment supports these exact Instagram export filenames when selected as loose JSON files:
 
-| File | Export family | Evidence represented | Status and limits |
-| --- | --- | --- | --- |
-| `advertisers_using_your_activity_or_information.json` | Advertising information | Advertiser entries in the export's three recognized sections; platform-reported | Supported. Names are retained only in the local graph; the section meaning is preserved. |
-| `other_categories_used_to_reach_you.json` | Advertising information | Values nested under the platform's `Name` vector; platform-reported | Supported. Does not show why any particular ad was delivered. |
-| `saved_posts.json` | Your Instagram activity | One observed saved-item record per array entry; observed activity | Supported. A record's optional `Title` is retained; captions, URLs, media and unknown fields are not normalized. |
+| File                                                  | Export family           | Evidence represented                                                            | Status and limits                                                                                                |
+| ----------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `advertisers_using_your_activity_or_information.json` | Advertising information | Advertiser entries in the export's three recognized sections; platform-reported | Supported. Names are retained only in the local graph; the section meaning is preserved.                         |
+| `other_categories_used_to_reach_you.json`             | Advertising information | Values nested under the platform's `Name` vector; platform-reported             | Supported. Does not show why any particular ad was delivered.                                                    |
+| `saved_posts.json`                                    | Your Instagram activity | One observed saved-item record per array entry; observed activity               | Supported. A record's optional `Title` is retained; captions, URLs, media and unknown fields are not normalized. |
 
 These are two semantic families—advertising information and saved activity—not support for every file in those folders. Repeated export trees are not automatically merged. Each selected file is decoded within the 16 MiB input limit and processed independently. The adapter returns record counts and safe reason codes; it never includes raw payloads in diagnostics. The local graph store is not encrypted.
 

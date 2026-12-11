@@ -14,11 +14,20 @@ coverage.xml
 node_modules/
 dist/
 build/
+*.tsbuildinfo
+/package-lock.json
 
 # Local configuration and databases
 .env
 .env.*
 !.env.example
+.secrets/
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
 *.db
 *.sqlite
 *.sqlite3
@@ -36,4 +45,4 @@ logs/
 # Private local export staging (never commit personal exports)
 private-data/
 personal-exports/
-data/private/
+/data/
