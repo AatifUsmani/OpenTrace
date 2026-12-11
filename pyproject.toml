@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
 	"pydantic-settings>=2.7,<3",
-	"relate-db==1.6.0",
 ]
 
 [project.scripts]
@@ -24,14 +23,11 @@ dev = [
 
 [tool.setuptools]
 package-dir = {"" = "backend"}
-
-[tool.setuptools.packages.find]
-where = ["backend"]
+packages = ["opentrace"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-config --strict-markers"
-pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
