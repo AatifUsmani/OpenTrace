@@ -2,10 +2,12 @@
 
 **Status:** Phase 1 inspection and Relate spike completed locally; the private export remains ignored and untracked.
 
+This document began as a Phase 1 research snapshot. The adapter, persistent Relate store, local API, and web interface described in later sections are now implemented; see the root README for current setup and supported behavior.
+
 ## Repository baseline
 
 - Existing work contains a Python package, locked `uv` environment, pytest/Ruff checks, configuration/CLI stubs, synthetic fixtures, and project documentation.
-- There is no functional web app yet; `frontend/README.md` is a placeholder.
+- At the time of this original repository-baseline review, there was no functional web app. The current web app is documented in the root README and `docs/hackathon-import-api.md`.
 - The package is Python 3.12+ and Node/npm are available locally. Relate is now pinned as `relate-db==1.6.0` and imported in Python as `relate`.
 
 ## Local export inventory
@@ -48,7 +50,11 @@ The inventory supports these candidates for a focused demo:
 2. Saved-item activity — appears to have a large array-based source in the activity tree, suitable for activity → content → topic/evidence exploration if the observed fields justify that model.
 3. Comments **or** likes — both are present; comments are sensitive text and the largest files may require extra care, while likes data has an oversized JSON file. Do not ingest DMs or contacts for this demo.
 
-Treat these as candidates, not final support commitments. Review the anonymized structural report and existing redacted schema notes before coding. Repeated export trees may share file structures but must not be assumed byte-identical or treated as separate user entities without deciding which export to import.
+These were candidates at the end of Phase 1. Based on the structural report, the first adapter increment now supports three exact loose-JSON files across two semantic families: `advertisers_using_your_activity_or_information.json`, `other_categories_used_to_reach_you.json`, and saved activity from `saved_posts.json`. See [Supported Sources](supported-sources.md) for parsing semantics and limits. Comments and likes remain unsupported; DMs and contact-network data remain out of scope. Repeated export trees are not automatically merged.
+
+## Phase 2 adapter increment
+
+The adapter accepts only the three named basenames and rejects unknown roots. Its loose-JSON input boundary rejects duplicate object keys and enforces a 16 MiB per-file bound. Selected fields are normalized into provenance-bearing records. Platform-reported ad records and observed saved activity remain separate evidence classes. Captions, URLs, media, and unrecognized fields are not copied into canonical records. This adapter increment includes synthetic fixtures/tests. The subsequent first-PR increments added persistent Relate storage, the local API, and the web interface. ZIP input remains unsupported.
 
 ## Reproduction
 

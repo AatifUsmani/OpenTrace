@@ -1,83 +1,119 @@
-# OpenTrace Core
+# OpenTrace
 
-OpenTrace Core is a local-first foundation for importing and understanding data exports that an individual owns or is permitted to use.
+**Explore the Instagram export you downloaded—locally, with every result traceable to its source.**
 
-The repository's original long-term architecture and the time-boxed Relate hackathon build are documented as separate tracks. The hackathon uses Relate for its graph source of truth; this does not silently replace the original SQLite decision. See [docs/hackathon-phase-1-relate.md](docs/hackathon-phase-1-relate.md) and [docs/adr/0001-sqlite-initial-storage.md](docs/adr/0001-sqlite-initial-storage.md).
+OpenTrace is a local web app for inspecting three supported Instagram JSON export files. It puts platform-reported ad categories and advertiser entries beside saved-post activity, lets you browse the imported records in a persistent Relate graph, and links records back to their source file and record location. Its current question experience uses fixed, deterministic graph queries; it is not an autonomous agent or a hosted LLM.
 
-The original long-term source scope is the Instagram advertising-information folder from an already unpacked export. Support is confirmed independently for each JSON file; `ads_viewed.json` is the first implementation candidate, not a claim that the other files share its schema or are already supported. See [docs/supported-sources.md](docs/supported-sources.md) for statuses and limitations. An export is not a complete account of everything a provider knows or holds.
+The purpose is to make a personal export easier to explore without overstating what it means. For example, an exported ad category is evidence that the category appears in the export—not an explanation for why Instagram showed a particular ad. All results describe only the files imported into this local demo.
 
-## Privacy and safety
+## Use case: what connects to what?
 
-- Never commit real personal exports, derived private data, credentials, or screenshots containing private data.
-- Core import is intended to make no app-initiated outbound network requests. Future local UI services are intended to bind to loopback by default.
-- The original SQLite baseline does not provide automatic encryption; the hackathon's Relate store also has no encryption guarantee. Local storage is not a promise of at-rest encryption.
+Instagram exports scatter information across files and use provider-specific labels. OpenTrace turns selected entries into a small graph so a person can browse what the export contains and follow each record to its provenance.
 
-## Development setup
+The current graph connects a local user node to imported advertiser, ad-category, and saved-post records. Each imported record connects to a source-evidence node containing its supported filename and record locator. This makes Relate useful to the app: graph traversals power the overview, ad profile, saved-post count, question responses, graph view, and evidence lookup.
 
-Prerequisites: Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+## How OpenTrace uses Relate—and why
 
-From the repository root, one command creates/synchronizes the virtual environment, installs the locked development dependencies, and installs the local CLI:
+- **Mode:** Persistent, directory-backed Relate store, opened in process by the Python application.
+- **Why Relate:** Relate is the graph source of truth: the app models explicit links between imported records and their source evidence, then traverses those links to answer questions and show supporting records. This is groundwork for a future retrieval-grounded AI experience.
+- **What the graph models:** A local user, supported source-derived records, typed relationships, and source-evidence records connected with `SUPPORTED_BY`.
+- **How it is queried:** Fixed Cypher traversals with bounded results and parameterized values. The app does not execute user-supplied Cypher.
+- **Where it lives:** By default, in the platform's OpenTrace application-data directory. For the judge/demo setup below, it is stored at `.opentrace-relate/` in the repository root. This directory is ignored by Git; do not commit a real or demo graph store.
+
+This hackathon demo uses Relate as its graph source of truth. SQLite appears in the separate long-term Core architecture records; **the web demo does not currently persist its imported records in SQLite**.
+
+## Supported input and boundaries
+
+The importer accepts one loose JSON file per preview/import and currently recognizes these exact filenames:
+
+- `advertisers_using_your_activity_or_information.json`
+- `other_categories_used_to_reach_you.json`
+- `saved_posts.json`
+
+Being JSON from Instagram is not sufficient by itself: each export file has its own structure and meaning, so only categories with a tested adapter are accepted. The UI checks the selected file's basename, regardless of which folder it is in. ZIP archives, arbitrary JSON, other Instagram categories, DMs, contact files, and export-folder discovery are not supported.
+
+Uploads are limited to 16 MiB. Preview checks a file without persisting its records; import writes supported records to Relate. Re-importing the same unchanged input is idempotent. Imports from changed exports are not automatically reconciled or deleted. The app does not encrypt the local graph and has no reset/delete feature.
+
+The export may be incomplete. Saved-post records do not represent every post viewed or all account activity, and ad categories do not establish ad-delivery causation. See [Supported sources](docs/supported-sources.md) for parsing details and limits.
+
+## Setup and run
+
+Prerequisites: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 22+, and npm. From a clone, open two terminals in the repository.
+
+### 1. Start the local API and choose the persistent graph directory
+
+From the repository root:
 
 ```sh
 uv sync --locked
+OPENTRACE_RELATE_PATH="$PWD/.opentrace-relate" uv run --locked uvicorn opentrace.api:app --host 127.0.0.1 --port 8000
 ```
 
-Run the same checks used by CI:
+The API binds to loopback. Relate creates the configured store when an operation first opens it. Keep this process running while using the web app. The `.opentrace-relate/` directory persists across API restarts and is ignored by Git.
+
+### 2. Start the web app
+
+In a second terminal:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the loopback URL printed by Vite (normally `http://127.0.0.1:5173`). The Vite development server proxies API requests to the local backend.
+
+### 3. Try the demo
+
+1. In the UI, choose **Preview file**, select one of the three supported files, review the counts, then choose **Add to my graph**.
+2. Repeat for the other supported files. Synthetic examples are in `tests/fixtures/instagram/`; they contain invented values and can be selected directly from the UI.
+3. Explore **Ad profile**, **Activity**, and **Explore connections**. Select a graph record to inspect its evidence and source locator.
+4. Open **Ask OpenTrace** and try questions about advertisers, ad-interest categories, or saved-post counts. The current answers use fixed local graph queries, show evidence where available, and state their limitations.
+5. Stop and restart the API, keeping the same `OPENTRACE_RELATE_PATH`, to verify that imported graph data remains available.
+
+The UI and API are local development services, not a packaged desktop app. The browser sends selected files only to the loopback API; no hosted AI or remote data service is used by this demo.
+
+## What is and is not implemented
+
+- **Implemented in the web app/API:** preview and import for the three listed files; persistent Relate-backed overview, graph and evidence queries; deterministic saved-post insight; and a few fixed question intents.
+- **Not implemented in the CLI:** `opentrace import` and `opentrace summary` are still explicit stubs. Use the web app/API for the working import and summary features.
+- **Not implemented in the demo:** an autonomous/LLM agent, arbitrary Instagram JSON support, ZIP extraction, folder discovery, import deletion/reset, or SQLite persistence for the hackathon graph.
+
+## Development checks
+
+From the repository root:
 
 ```sh
 uv run --locked ruff format --check .
 uv run --locked ruff check .
 uv run --locked pytest
-uv run --locked opentrace --help
 ```
 
-After dependencies are cached, checks and CLI commands work offline with `uv run --offline --locked ...`. Tests use temporary local paths and synthetic data; they do not need a real export, a database server, or an external service.
-
-## Local configuration and CLI
-
-OpenTrace does not create its data directory or database merely by loading configuration or showing help. Defaults are under the current user's application-data directory. Override paths with `OPENTRACE_DATA_DIR` and `OPENTRACE_DB_PATH`:
+For frontend checks, from `frontend/`:
 
 ```sh
-OPENTRACE_DATA_DIR="$HOME/opentrace-local" uv run --locked opentrace inspect
-OPENTRACE_DB_PATH="$HOME/opentrace-local/custom.sqlite3" uv run --locked opentrace inspect
+npm ci
+npm test
+npm run build
 ```
 
-The `inspect` command reports configured paths and whether they exist. `import` and `summary` are intentionally honest stubs: import does not open its input, and summary does not open a database until those features are implemented.
+Tests use synthetic data and temporary stores; they do not need a personal export or a database server.
 
-## Synthetic fixture generator
+## Hackathon submission checklist
 
-Generate five synthetic input classes (normal, duplicate, malformed JSON, missing field, and a hostile ZIP path entry) in an ignored output directory:
+- Add the required GitHub repository topic **`relate`** (the recommended additional topic is `relate-neo4j-hackathon`).
+- Submit a 1–2 minute demo video showing import, graph exploration, and evidence lookup.
+- Keep the repository public and never commit real exports, private data, credentials, or the generated `.opentrace-relate/` store.
 
-```sh
-uv run --locked python scripts/generate_synthetic_fixtures.py --output-dir .opentrace-fixtures
-```
+## Further documentation
 
-The generated files contain only synthetic values. Never direct the generator at a directory containing personal exports; the generator overwrites files with its own fixed fixture names.
-
-## Hackathon Phase 1: local inventory and Relate proof
-
-Create a value-free structural inventory locally. The script prints only aggregate counts; the ignored report replaces export roots and filenames with aliases, reports JSON shape and field names/types, and never records field values. Files larger than 128 MiB are skipped by default.
-
-```sh
-uv run --locked python scripts/inspect_export_structure.py data/private
-```
-
-Review `.opentrace-fixtures/phase1-structural-inventory.json` locally. Do not commit or paste it without checking that the structural metadata is safe to share. Override the input root and size limit when needed; the report can also be written to a chosen local path with `--output`.
-
-Verify Relate with an invented graph and temporary persistent store:
-
-```sh
-uv run --locked python scripts/relate_persistence_spike.py
-```
-
-The spike creates a graph, closes the connection, reopens the store, and runs a parameterized multi-hop query. Its temporary store is removed after the check. See [Hackathon Phase 1: Relate verification](docs/hackathon-phase-1-relate.md) for what was verified and the official API references.
-
-## Project documentation
-
-- [Scope and requirements](docs/00-scope-and-reqs.md)
+- [Hackathon import API and endpoint reference](docs/hackathon-import-api.md)
+- [Supported sources and schema notes](docs/supported-sources.md)
+- [Hackathon Relate verification and source inventory](docs/hackathon-phase-1-relate.md)
+- [Hackathon Relate persistence decision (ADR-0003)](docs/adr/0003-relate-hackathon-persistence.md)
 - [Architecture](docs/architecture.md)
+- [Scope and requirements](docs/00-scope-and-reqs.md)
 - [Threat model](docs/threat-model.md)
-- [Supported sources](docs/supported-sources.md)
-- [ADR-0001: SQLite initial storage](docs/adr/0001-sqlite-initial-storage.md)
-- [ADR-0002: Safe ingestion and provider-adapter contracts](docs/adr/0002-ingestion-contracts.md)
-- [Hackathon Phase 1: Relate verification](docs/hackathon-phase-1-relate.md)
+- [Original SQLite baseline decision (ADR-0001)](docs/adr/0001-sqlite-initial-storage.md)
+- [Ingestion contracts decision (ADR-0002)](docs/adr/0002-ingestion-contracts.md)
+- [Frontend-specific notes](frontend/README.md)
