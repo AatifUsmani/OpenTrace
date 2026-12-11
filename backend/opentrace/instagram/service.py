@@ -26,13 +26,25 @@ class InstagramService:
     def import_file(self, filename: str, data: bytes) -> dict[str, Any]:
         """Parse and idempotently persist a supported file, then report coverage."""
         result = self.preview(filename, data)
-        if not result.accepted:
+        if result.status == "rejected":
             return {
-                "status": result.status,
+                "status": "rejected",
                 "source_file": result.source_file,
                 "format_id": result.format_id,
                 "records_seen": result.seen,
                 "records_ready": len(result.records),
+                "records_skipped": result.skipped,
+                "issues": list(result.issues),
+                "records_processed": 0,
+                "coverage": self.store.summary(),
+            }
+        if not result.records:
+            return {
+                "status": "empty",
+                "source_file": result.source_file,
+                "format_id": result.format_id,
+                "records_seen": result.seen,
+                "records_ready": 0,
                 "records_skipped": result.skipped,
                 "issues": list(result.issues),
                 "records_processed": 0,

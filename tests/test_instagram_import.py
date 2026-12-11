@@ -92,6 +92,56 @@ def test_malformed_platform_vector_entry_is_counted_as_partial() -> None:
     assert parsed.seen == 1
     assert parsed.skipped == 1
     assert parsed.records == ()
+    assert parsed.issues == ("malformed_vector_entry",)
+
+
+def test_missing_or_non_list_platform_vectors_are_rejected_but_empty_vector_is_valid() -> None:
+    filename = "other_categories_used_to_reach_you.json"
+    missing = parse_instagram_json(filename, {"label_values": [{"label": "Name"}]})
+    wrong_type = parse_instagram_json(
+        filename, {"label_values": [{"label": "Name", "vec": "not-a-list"}]}
+    )
+    explicitly_empty = parse_instagram_json(
+        filename, {"label_values": [{"label": "Name", "vec": []}]}
+    )
+
+    assert missing.status == "rejected"
+    assert missing.issues == ("malformed_vector",)
+    assert wrong_type.status == "rejected"
+    assert wrong_type.issues == ("malformed_vector",)
+    assert explicitly_empty.status == "success"
+    assert explicitly_empty.records == ()
+    assert explicitly_empty.issues == ()
+
+    malformed_advertiser = parse_instagram_json(
+        "advertisers_using_your_activity_or_information.json",
+        {
+            "label_values": [
+                {
+                    "label": (
+                        "Advertisers that have uploaded an audience list containing entries "
+                        "that were matched to your Instagram profile"
+                    ),
+                    "vec": None,
+                }
+            ]
+        },
+    )
+    assert malformed_advertiser.status == "rejected"
+    assert malformed_advertiser.issues == ("malformed_vector",)
+
+
+def test_mixed_valid_and_malformed_platform_vector_is_partial() -> None:
+    parsed = parse_instagram_json(
+        "other_categories_used_to_reach_you.json",
+        {"label_values": [{"label": "Name", "vec": [{"value": "Photography"}, None]}]},
+    )
+
+    assert parsed.status == "partial"
+    assert [record.name for record in parsed.records] == ["Photography"]
+    assert parsed.seen == 2
+    assert parsed.skipped == 1
+    assert parsed.issues == ("malformed_vector_entry",)
 
 
 def test_decoder_rejects_duplicate_keys_and_invalid_documents() -> None:

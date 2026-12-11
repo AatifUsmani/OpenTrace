@@ -96,3 +96,20 @@ def test_failed_file_transaction_rolls_back_prior_records(tmp_path: Path) -> Non
         "saved_posts": 0,
         "source_records": 0,
     }
+
+
+def test_large_graph_returns_bounded_records_with_only_connected_evidence(tmp_path: Path) -> None:
+    store = RelateStore(tmp_path / "graph")
+    base_record = records_for("saved_posts.json")[0]
+    records = [replace(base_record, record_id=f"record-{index:03}") for index in range(125)]
+    store.import_records(records)
+
+    graph = store.graph()
+    node_ids = {node["id"] for node in graph["nodes"]}
+    record_nodes = [node for node in graph["nodes"] if node["kind"] == "SavedItem"]
+    evidence_nodes = [node for node in graph["nodes"] if node["kind"] == "SourceRecord"]
+
+    assert len(record_nodes) == 100
+    assert len(evidence_nodes) == 100
+    assert len([edge for edge in graph["edges"] if edge["label"] == "SUPPORTED_BY"]) == 100
+    assert all(edge["source"] in node_ids and edge["target"] in node_ids for edge in graph["edges"])

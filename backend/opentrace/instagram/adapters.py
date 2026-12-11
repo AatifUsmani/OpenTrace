@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterator
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -47,16 +46,18 @@ def _safe_name(source_file: str) -> str:
     return name
 
 
-def _values_from_vectors(section: dict[str, Any]) -> Iterator[str | None]:
+def _values_from_vectors(section: dict[str, Any]) -> list[str | None] | None:
     vectors = section.get("vec")
     if not isinstance(vectors, list):
-        return
+        return None
+    values: list[str | None] = []
     for item in vectors:
         if isinstance(item, dict) and isinstance(item.get("value"), str):
             value = item["value"].strip()
-            yield value or None
+            values.append(value or None)
         else:
-            yield None
+            values.append(None)
+    return values
 
 
 def parse_instagram_json(source_file: str, document: Any) -> ParseResult:
@@ -157,13 +158,21 @@ def _parse_advertisers(source: str, document: Any) -> ParseResult:
     records: list[InstagramRecord] = []
     seen = 0
     skipped = 0
+    issues: list[str] = []
     for section_index, section in enumerate(document["label_values"]):
         if not isinstance(section, dict) or section.get("label") not in ADVERTISER_SECTIONS:
             continue
-        for value_index, name in enumerate(_values_from_vectors(section)):
+        values = _values_from_vectors(section)
+        if values is None:
+            seen += 1
+            skipped += 1
+            issues.append("malformed_vector")
+            continue
+        for value_index, name in enumerate(values):
             seen += 1
             if name is None:
                 skipped += 1
+                issues.append("malformed_vector_entry")
                 continue
             locator = f"section:{section_index}/advertiser:{value_index}"
             records.append(
@@ -179,7 +188,7 @@ def _parse_advertisers(source: str, document: Any) -> ParseResult:
                 )
             )
     # Valid empty advertiser arrays are meaningful and are not an error.
-    return ParseResult(source, format_id, True, tuple(records), seen, skipped)
+    return ParseResult(source, format_id, True, tuple(records), seen, skipped, tuple(issues))
 
 
 def _parse_ad_categories(source: str, document: Any) -> ParseResult:
@@ -191,13 +200,21 @@ def _parse_ad_categories(source: str, document: Any) -> ParseResult:
     records: list[InstagramRecord] = []
     seen = 0
     skipped = 0
+    issues: list[str] = []
     for section_index, section in enumerate(document["label_values"]):
         if not isinstance(section, dict) or section.get("label") != "Name":
             continue
-        for value_index, category in enumerate(_values_from_vectors(section)):
+        values = _values_from_vectors(section)
+        if values is None:
+            seen += 1
+            skipped += 1
+            issues.append("malformed_vector")
+            continue
+        for value_index, category in enumerate(values):
             seen += 1
             if category is None:
                 skipped += 1
+                issues.append("malformed_vector_entry")
                 continue
             locator = f"section:{section_index}/category:{value_index}"
             records.append(
@@ -212,4 +229,4 @@ def _parse_ad_categories(source: str, document: Any) -> ParseResult:
                     relationship="platform-reported category",
                 )
             )
-    return ParseResult(source, format_id, True, tuple(records), seen, skipped)
+    return ParseResult(source, format_id, True, tuple(records), seen, skipped, tuple(issues))

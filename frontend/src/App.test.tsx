@@ -109,6 +109,84 @@ describe("OpenTrace local UI", () => {
     expect(screen.queryByText("synthetic-only")).not.toBeInTheDocument();
   });
 
+  it("does not allow a rejected preview to be imported", async () => {
+    installFetch((url) => {
+      if (url.endsWith("/api/overview")) return mockResponse(emptyOverview);
+      if (url.endsWith("/api/graph"))
+        return mockResponse({ nodes: [], edges: [] });
+      if (url.startsWith("/api/preview")) {
+        return mockResponse({
+          status: "rejected",
+          source_file: "other_categories_used_to_reach_you.json",
+          format_id: "instagram.ad_categories.v1",
+          records_seen: 1,
+          records_ready: 0,
+          records_skipped: 1,
+          issues: ["malformed_vector"],
+          evidence_classes: [],
+        });
+      }
+      return mockResponse({});
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Your Instagram, understood.");
+    await user.upload(
+      screen.getByLabelText("Choose a supported Instagram JSON file"),
+      new File(["{}"], "other_categories_used_to_reach_you.json", {
+        type: "application/json",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Preview file" }));
+
+    expect(await screen.findByText("Preview rejected")).toBeInTheDocument();
+    expect(screen.getByText(/could not be validated/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Add to my graph/ }),
+    ).toBeDisabled();
+  });
+
+  it("shows an API rejection instead of an import success message", async () => {
+    installFetch((url) => {
+      if (url.endsWith("/api/overview")) return mockResponse(emptyOverview);
+      if (url.endsWith("/api/graph"))
+        return mockResponse({ nodes: [], edges: [] });
+      if (url.startsWith("/api/preview")) {
+        return mockResponse({
+          status: "success",
+          source_file: "saved_posts.json",
+          format_id: "instagram.saved_posts.v1",
+          records_seen: 1,
+          records_ready: 1,
+          records_skipped: 0,
+          issues: [],
+          evidence_classes: ["observed_activity"],
+        });
+      }
+      if (url.startsWith("/api/import"))
+        return mockResponse({ detail: "malformed_vector" }, 400);
+      return mockResponse({});
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Your Instagram, understood.");
+    await user.upload(
+      screen.getByLabelText("Choose a supported Instagram JSON file"),
+      new File(["{}"], "saved_posts.json", { type: "application/json" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Preview file" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Add to my graph/ }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The local API couldn't process that file.",
+    );
+    expect(
+      screen.queryByText("Import saved to this device."),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows a safe actionable error for invalid JSON", async () => {
     installFetch((url) => {
       if (url.endsWith("/api/overview")) return mockResponse(emptyOverview);

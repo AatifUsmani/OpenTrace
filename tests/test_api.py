@@ -80,6 +80,34 @@ def test_api_rejects_unsupported_inputs_without_echoing_content() -> None:
     assert "invented sensitive-looking value" not in response.text
 
 
+def test_api_rejects_malformed_vector_import_without_persisting(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(api, "service", InstagramService(tmp_path / "local-store"))
+    client = TestClient(api.app)
+    response = client.post(
+        "/api/import",
+        params={"filename": "other_categories_used_to_reach_you.json"},
+        json={"label_values": [{"label": "Name"}]},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "malformed_vector"
+    assert client.get("/api/overview").json()["coverage"]["source_records"] == 0
+
+
+def test_api_does_not_report_valid_empty_source_as_saved(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(api, "service", InstagramService(tmp_path / "local-store"))
+    response = TestClient(api.app).post(
+        "/api/import",
+        params={"filename": "other_categories_used_to_reach_you.json"},
+        json={"label_values": [{"label": "Name", "vec": []}]},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "no_records_to_import"
+
+
 def test_question_reports_unavailable_data_honestly(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(api, "service", InstagramService(tmp_path / "empty-store"))
     response = TestClient(api.app).post("/api/ask", json={"question": "How many posts saved?"})

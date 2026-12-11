@@ -189,15 +189,12 @@ class RelateStore:
             connection = self._connect()
             try:
                 rows = connection.execute(
-                    "MATCH (u:User)-[r]->(n) "
+                    "MATCH (u:User)-[r]->(n)-[:SUPPORTED_BY]->(s:SourceRecord) "
                     "RETURN u.id AS user_id, n.id AS record_id, labels(n) AS labels, "
-                    "n.name AS name, type(r) AS relationship, n.evidence_class AS evidence_class "
-                    "LIMIT 100"
-                ).fetchall()
-                evidence_rows = connection.execute(
-                    "MATCH (n)-[:SUPPORTED_BY]->(s:SourceRecord) "
-                    "RETURN n.id AS record_id, s.id AS source_id, s.source_file AS source_file, "
-                    "s.locator AS source_locator LIMIT 100"
+                    "n.name AS name, type(r) AS relationship, "
+                    "n.evidence_class AS evidence_class, s.id AS source_id, "
+                    "s.source_file AS source_file, s.locator AS source_locator "
+                    "ORDER BY n.id LIMIT 100"
                 ).fetchall()
             finally:
                 connection.close()
@@ -215,7 +212,6 @@ class RelateStore:
                 "evidence_class": row.get("evidence_class"),
             }
             edges.append({"source": user_id, "target": record_id, "label": row["relationship"]})
-        for row in evidence_rows:
             source_id = str(row["source_id"])
             nodes[source_id] = {
                 "id": source_id,
@@ -225,7 +221,7 @@ class RelateStore:
             }
             edges.append(
                 {
-                    "source": str(row["record_id"]),
+                    "source": record_id,
                     "target": source_id,
                     "label": "SUPPORTED_BY",
                 }

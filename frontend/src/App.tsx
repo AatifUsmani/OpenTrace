@@ -966,7 +966,11 @@ function ImportCard({
               <FileCheck2 size={15} />
             </span>
             <div>
-              <b>Preview ready</b>
+              <b>
+                {preview.status === "rejected"
+                  ? "Preview rejected"
+                  : "Preview ready"}
+              </b>
               <small>
                 {preview.format_id ?? "Unsupported format"} · not yet saved
               </small>
@@ -992,6 +996,18 @@ function ImportCard({
             <p className="subtle-warning">
               Some records need attention. OpenTrace will not show their
               content.
+            </p>
+          )}
+          {preview.status === "rejected" && (
+            <p className="subtle-warning" role="alert">
+              This file could not be validated, so it cannot be added to your
+              graph.
+            </p>
+          )}
+          {preview.status !== "rejected" && preview.records_ready === 0 && (
+            <p className="subtle-warning" role="status">
+              No supported records were found. Nothing will be added to your
+              graph.
             </p>
           )}
         </div>
@@ -1024,7 +1040,11 @@ function ImportCard({
           {preview ? (
             <button
               className="button button-primary"
-              disabled={busy !== null}
+              disabled={
+                busy !== null ||
+                preview.status === "rejected" ||
+                preview.records_ready === 0
+              }
               onClick={onImport}
             >
               {busy === "import" ? (

@@ -83,7 +83,14 @@ async def preview(request: Request, filename: str) -> dict[str, object]:
 async def import_source(request: Request, filename: str) -> dict[str, object]:
     """Import one supported loose JSON file into the stable local Relate store."""
     data = await _read_upload(request, filename)
-    return service.safe_import_file(filename, data)
+    result = service.safe_import_file(filename, data)
+    if result["status"] == "rejected":
+        issues = result.get("issues", [])
+        detail = issues[0] if isinstance(issues, list) and issues else "invalid_source"
+        raise HTTPException(status_code=400, detail=detail)
+    if result["status"] == "empty":
+        raise HTTPException(status_code=422, detail="no_records_to_import")
+    return result
 
 
 @app.post("/api/ask")
