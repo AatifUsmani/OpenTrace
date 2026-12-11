@@ -18,7 +18,7 @@ OpenTrace starts as a modular local application, not a distributed system:
 1. A local user selects one loose JSON file from the Instagram advertising-information folders of an already unpacked export. Folder selection can later discover multiple supported JSON files and process each independently.
 2. A JSON input boundary reads and decodes the selected file; a provider adapter recognizes that provider/category's structure and validates its records.
 3. A normalization layer maps recognized values to a versioned canonical representation. Unknown or invalid fields are not silently assigned meanings.
-4. **Long-term baseline:** persistence stores canonical records, import/run metadata, and source provenance in SQLite through SQLAlchemy; Alembic manages schema migrations. **Hackathon track:** Relate is the graph source of truth, as verified in the Phase 1 spike; do not build SQLite persistence in parallel for the hackathon without a demonstrated need.
+4. **Long-term baseline:** persistence stores canonical records, import/run metadata, and source provenance in SQLite through SQLAlchemy; Alembic manages schema migrations. **Hackathon track:** Relate is the graph source of truth, stored under the local application data directory and reopened for later app launches. Its bounded persistence/idempotency decision is in [ADR-0003](adr/0003-relate-hackathon-persistence.md); do not build SQLite persistence in parallel for the hackathon without a demonstrated need.
 5. A local API and UI can later expose user-controlled inspection. The API binds to loopback by default; it is not a security boundary against other software running as the same OS user.
 
 The first-source scope is the Instagram advertising-information folder inventory. The user has inspected the files and reports recurring JSON fields with per-file variations. `ads_viewed.json` is the first candidate to implement; each file still needs its own canonical mapping and synthetic tests. Shared fields do not imply shared meaning. See [supported-sources.md](supported-sources.md).
@@ -31,7 +31,7 @@ The first-source scope is the Instagram advertising-information folder inventory
 - **Ingestion contracts:** adapter protocol, provenance envelope, record outcomes, and payload-free reports, defined in [ADR-0002](adr/0002-ingestion-contracts.md). Contracts do not imply that archive/file readers or an importer are implemented.
 - **Canonical model:** versioned, provider-neutral types for supported records, with explicit optionality and timestamp semantics.
 - **Provenance:** provider, source file, source location when available, parser/version, and import identity.
-- **Persistence:** SQLite repositories and migrations for the long-term baseline; Relate repositories for the hackathon graph. Keep provider parsing independent of either storage API.
+- **Persistence:** SQLite repositories and migrations for the long-term baseline; a stable-path Relate repository with source-evidence traversal for the hackathon graph. Keep provider parsing independent of either storage API.
 - **Presentation/API:** local inspection and understandable status/error messages. Do not expose raw private values in logs by default.
 
 ## Data and identity principles
