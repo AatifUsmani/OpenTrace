@@ -1,0 +1,18 @@
+[
+  {
+    "timestamp": 1796500000,
+    "media": [],
+    "label_values": [
+      {"label": "Title", "value": "Synthetic saved item one"},
+      {"label": "Caption", "value": "Invented text; not a real post."},
+      {"label": "URL", "href": "https://example.invalid/synthetic"}
+    ]
+  },
+  {
+    "timestamp": 1796500300,
+    "media": [],
+    "label_values": [
+      {"label": "Title", "value": "Synthetic saved item two"}
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "label_values": [
+    {
+      "label": "Advertisers that have uploaded an audience list containing entries that were matched to your Instagram profile",
+      "vec": [
+        { "value": "Northstar Paper Co." },
+        { "value": "Example Garden Studio" }
+      ]
+    },
+    {
+      "label": "Advertisers whose store you visited",
+      "vec": []
+    }
+  ],
+  "media": []
+}
