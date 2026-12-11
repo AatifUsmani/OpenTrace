@@ -15,7 +15,7 @@ def test_project_metadata_has_no_external_service_dependencies() -> None:
     metadata = project["project"]
     assert metadata["name"] == "opentrace-core"
     assert metadata["requires-python"] == ">=3.12"
-    assert metadata["dependencies"] == ["pydantic-settings>=2.7,<3", "relate-db==1.6.0"]
+    assert metadata["dependencies"] == ["pydantic-settings>=2.7,<3"]
     dev_dependencies = project["dependency-groups"]["dev"]
     assert any("pytest" in dependency for dependency in dev_dependencies)
     assert any("ruff" in dependency for dependency in dev_dependencies)

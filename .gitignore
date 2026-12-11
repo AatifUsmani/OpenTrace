@@ -22,8 +22,6 @@ build/
 *.db
 *.sqlite
 *.sqlite3
-*.rl
-.opentrace-relate/
 *.zip
 *.tar
 *.tar.gz

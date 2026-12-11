@@ -1,14 +1,10 @@
 # Supported Sources and Formats
 
-**Status:** Initial schema inventory and adapter-contract definition; no file/archive reader or provider importer is implemented yet. “Observed” refers to local export samples and follow-up descriptions.
-
-This document tracks the original advertising-information source scope and its per-file schema observations. Hackathon source candidates outside that scope are recorded as structural candidates—not supported sources—in [Hackathon Phase 1](hackathon-phase-1-relate.md).
+**Status:** Initial schema inventory; no importer is implemented yet. “Observed” refers to the user's local export samples and follow-up descriptions.
 
 ## Initial source scope
 
-The initial provider/category is Instagram advertising information, with `ads_viewed.json` as the first format to implement. Development starts by accepting one loose JSON file. A later folder-import workflow can discover multiple files and invoke the matching adapter independently for each supported category. The reviewed files share recurring JSON structures, but their fields and meanings vary by file. Support is therefore tracked per file; shared parsing logic must not imply that different records have the same meaning.
-
-ZIP archives are not part of the current input implementation. If added later, ZIP handling will be a container/input layer that safely selects JSON members; it will not mean that OpenTrace parses unrelated image, video, or audio members. See [ADR-0002](adr/0002-ingestion-contracts.md) for the staged input decision.
+The initial source is the Instagram advertising-information folder. The reviewed files share recurring JSON structures, but their fields and meanings vary by file. Support is therefore tracked per file; shared parsing logic must not imply that different records have the same meaning.
 
 ### `ads_viewed.json`
 
@@ -29,8 +25,6 @@ ZIP archives are not part of the current input implementation. If added later, Z
 
 This sample provides a concrete starting shape for the `ads_viewed.json` adapter and synthetic tests. It does not establish that every record has all these fields, that `media` is always empty, or that the format is stable across export versions.
 
-The Phase 2 adapter boundary and provenance/report decisions are documented in [ADR-0002](adr/0002-ingestion-contracts.md). The contract is not an implementation or support claim.
-
 ## Per-file schema observations
 
 ## Parsing and schema policy
@@ -47,8 +41,8 @@ The Phase 2 adapter boundary and provenance/report decisions are documented in [
 
 ## Formats and layouts outside initial support
 
-| Source/layout                                      | Status      | Notes |
-| -------------------------------------------------- | ----------- | ----- |
+| Source/layout                                      | Status      | Notes                                                                                            |
+| -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
 | Other Instagram/Meta product folders or files      | Unsupported |
 | Facebook-labelled archive in the downloaded export | Unsupported |
 | HTML, CSV, PDF, and other non-JSON inputs          | Unsupported |
