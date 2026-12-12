@@ -105,6 +105,7 @@ class InstagramService:
         return {
             "coverage": self.store.summary(),
             "ad_profile": self.store.ad_profile(),
+            "thematic_overlaps": self.store.thematic_overlaps(),
             "insights": self.store.insights(),
             "supported_files": [
                 "advertisers_using_your_activity_or_information.json",

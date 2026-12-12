@@ -24,9 +24,18 @@ def test_platform_reported_advertisers_and_categories_keep_evidence_classes() ->
     )
 
     assert advertisers.status == "success"
-    assert [record.kind for record in advertisers.records] == ["advertiser", "advertiser"]
+    assert [record.kind for record in advertisers.records] == [
+        "advertiser",
+        "advertiser",
+        "advertiser",
+    ]
     assert all(record.evidence_class == "platform_reported" for record in advertisers.records)
-    assert {record.name for record in categories.records} == {"Home gardening", "Photography"}
+    assert {record.name for record in categories.records} == {
+        "Home gardening",
+        "Photography",
+        "Travel",
+        "Home cooking",
+    }
     assert all(record.evidence_class == "platform_reported" for record in categories.records)
     assert advertisers.records[0].source_locator == "section:0/advertiser:0"
 
@@ -35,13 +44,15 @@ def test_saved_posts_are_observed_activity_and_ignore_caption_and_url() -> None:
     parsed = parse_instagram_json("saved_posts.json", json.loads(load_fixture("saved_posts.json")))
 
     assert parsed.status == "success"
-    assert parsed.seen == 2
-    assert len(parsed.records) == 2
+    assert parsed.seen == 4
+    assert len(parsed.records) == 4
     assert all(record.kind == "saved_post" for record in parsed.records)
     assert all(record.evidence_class == "observed_activity" for record in parsed.records)
     assert {record.name for record in parsed.records} == {
-        "Synthetic saved item one",
-        "Synthetic saved item two",
+        "Balcony gardening for beginners",
+        "A guide to urban gardening",
+        "Street photography at night",
+        "Weekend landscape photography",
     }
     assert "Caption" not in repr(parsed.records)
     assert "example.invalid" not in repr(parsed.records)

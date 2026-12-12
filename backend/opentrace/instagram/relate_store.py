@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from copy import deepcopy
 from pathlib import Path
+import re
 from threading import RLock
 
 import relate
@@ -24,6 +26,8 @@ class RelateStore:
     def __init__(self, path: Path) -> None:
         self.path = path.expanduser().resolve()
         self._lock = RLock()
+        self._data_revision = 0
+        self._thematic_overlaps_cache: dict[str, object] | None = None
 
     def _connect(self):
         """Create the parent and open the persistent store at its configured path."""
@@ -74,6 +78,8 @@ class RelateStore:
                     )
                     written += 1
                 connection.commit()
+                self._data_revision += 1
+                self._thematic_overlaps_cache = None
             except Exception:
                 connection.rollback()
                 raise
@@ -129,9 +135,11 @@ class RelateStore:
             try:
                 rows = connection.execute(
                     "MATCH (u:User)-[:SAVED]->(n:SavedItem)-[:SUPPORTED_BY]->(s:SourceRecord) "
-                    "RETURN n.id AS record_id, n.occurred_at AS occurred_at, "
+                    "RETURN n.id AS record_id, n.name AS name, "
+                    "n.occurred_at AS occurred_at, "
                     "s.source_file AS source_file, s.locator AS source_locator, "
-                    "s.payload_digest AS payload_digest ORDER BY n.id LIMIT 20"
+                    "s.payload_digest AS payload_digest "
+                    "ORDER BY n.occurred_at DESC, n.id LIMIT 20"
                 ).fetchall()
                 count_rows = connection.execute(
                     "MATCH (:User)-[:SAVED]->(n:SavedItem) RETURN count(n) AS count"
@@ -182,6 +190,112 @@ class RelateStore:
             finally:
                 connection.close()
         return output
+
+    def thematic_overlaps(self) -> dict[str, object]:
+        """Calculate exact shared-word candidates between saved posts and ad records."""
+        with self._lock:
+            if self._thematic_overlaps_cache is not None:
+                return deepcopy(self._thematic_overlaps_cache)
+            revision = self._data_revision
+        queries = (
+            (
+                "ad_category",
+                "MATCH (n:AdInterest)-[:SUPPORTED_BY]->(s:SourceRecord) "
+                "RETURN 'ad_category' AS kind, n.id AS record_id, n.name AS name, "
+                "n.evidence_class AS evidence_class, s.source_file AS source_file, "
+                "s.locator AS source_locator LIMIT 100",
+            ),
+            (
+                "advertiser",
+                "MATCH (n:Advertiser)-[:SUPPORTED_BY]->(s:SourceRecord) "
+                "RETURN 'advertiser' AS kind, n.id AS record_id, n.name AS name, "
+                "n.evidence_class AS evidence_class, s.source_file AS source_file, "
+                "s.locator AS source_locator LIMIT 100",
+            ),
+            (
+                "saved_post",
+                "MATCH (n:SavedItem)-[:SUPPORTED_BY]->(s:SourceRecord) "
+                "RETURN 'saved_post' AS kind, n.id AS record_id, n.name AS name, "
+                "n.evidence_class AS evidence_class, s.source_file AS source_file, "
+                "s.locator AS source_locator LIMIT 100",
+            ),
+        )
+        with self._lock:
+            connection = self._connect()
+            try:
+                grouped = {
+                    kind: [dict(row) for row in connection.execute(query).fetchall()]
+                    for kind, query in queries
+                }
+            finally:
+                connection.close()
+
+        def terms(name: object) -> set[str]:
+            if not isinstance(name, str):
+                return set()
+            stop_words = {
+                "about",
+                "after",
+                "also",
+                "from",
+                "have",
+                "into",
+                "that",
+                "this",
+                "with",
+                "your",
+            }
+            return {
+                word
+                for word in re.findall(r"[a-z0-9]+", name.casefold())
+                if len(word) >= 4 and word not in stop_words
+            }
+
+        candidates: list[dict[str, object]] = []
+        supporting: dict[str, dict[str, object]] = {}
+        for saved in grouped["saved_post"]:
+            saved_terms = terms(saved.get("name"))
+            if not saved_terms:
+                continue
+            for kind in ("ad_category", "advertiser"):
+                for ad_record in grouped[kind]:
+                    shared_terms = sorted(saved_terms & terms(ad_record.get("name")))
+                    if not shared_terms:
+                        continue
+                    candidates.append(
+                        {
+                            "saved_post": saved["record_id"],
+                            "ad_record": ad_record["record_id"],
+                            "ad_record_kind": kind,
+                            "shared_terms": shared_terms,
+                        }
+                    )
+                    supporting[str(saved["record_id"])] = saved
+                    supporting[str(ad_record["record_id"])] = ad_record
+                    if len(candidates) >= 100:
+                        break
+                if len(candidates) >= 100:
+                    break
+            if len(candidates) >= 100:
+                break
+
+        result: dict[str, object] = {
+            "evidence_class": "calculated",
+            "method": (
+                "Exact case-insensitive shared words (at least four characters) in record names."
+            ),
+            "limitation": (
+                "A text overlap is only a candidate for exploration. It does not show that a saved "
+                "post caused an ad category, that an advertiser used the post, or why an ad was "
+                "delivered."
+            ),
+            "candidates": candidates,
+            "records": list(supporting.values()),
+        }
+        with self._lock:
+            if self._data_revision == revision:
+                self._thematic_overlaps_cache = deepcopy(result)
+        return result
 
     def graph(self) -> dict[str, list[dict[str, object]]]:
         """Return a bounded curated graph with one-hop evidence nodes."""

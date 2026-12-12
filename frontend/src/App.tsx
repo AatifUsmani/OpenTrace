@@ -31,10 +31,22 @@ type Coverage = {
 
 type Evidence = {
   record_id: string;
+  name?: string | null;
+  kind?: string;
   occurred_at?: number | null;
   source_file: string;
   source_locator: string;
+  evidence_class?: string;
   payload_digest?: string;
+};
+
+type ThemeRecord = {
+  record_id: string;
+  name: string | null;
+  kind: "saved_post" | "advertiser" | "ad_category";
+  evidence_class: string;
+  source_file: string;
+  source_locator: string;
 };
 
 type Insight = {
@@ -60,6 +72,17 @@ type AdRecord = {
 type Overview = {
   coverage: Coverage;
   ad_profile: AdRecord[];
+  thematic_overlaps: {
+    method: string;
+    limitation: string;
+    candidates: {
+      saved_post: string;
+      ad_record: string;
+      ad_record_kind: "advertiser" | "ad_category";
+      shared_terms: string[];
+    }[];
+    records: ThemeRecord[];
+  };
   insights: Insight[];
   supported_files: string[];
   limitations: string[];
@@ -184,9 +207,10 @@ function GraphView({
         elements,
         layout: {
           name: "breadthfirst",
+          roots: ["#local-user"],
           directed: true,
           padding: 36,
-          spacingFactor: 1.15,
+          spacingFactor: 1.45,
         },
         style: [
           {
@@ -194,16 +218,16 @@ function GraphView({
             style: {
               label: "data(label)",
               "text-wrap": "wrap",
-              "text-max-width": "115px",
-              "font-size": 10,
+              "text-max-width": "135px",
+              "font-size": 11,
               color: "#20322e",
               "text-valign": "bottom",
               "text-margin-y": 8,
               "background-color": "#d8ebe3",
               "border-width": 1,
               "border-color": "#a9cec0",
-              width: 42,
-              height: 42,
+              width: 50,
+              height: 50,
             },
           },
           {
@@ -212,8 +236,8 @@ function GraphView({
               "background-color": "#275c4e",
               "border-color": "#275c4e",
               color: "#fff",
-              width: 54,
-              height: 54,
+              width: 60,
+              height: 60,
             },
           },
           {
@@ -227,6 +251,14 @@ function GraphView({
             },
           },
           {
+            selector: 'node[kind = "AdInterest"]',
+            style: { "background-color": "#dce8f4", "border-color": "#aac1dc" },
+          },
+          {
+            selector: 'node[kind = "Advertiser"]',
+            style: { "background-color": "#f2e3d8", "border-color": "#dfbea9" },
+          },
+          {
             selector: "edge",
             style: {
               width: 1.5,
@@ -234,12 +266,6 @@ function GraphView({
               "target-arrow-color": "#bdd0c8",
               "target-arrow-shape": "triangle",
               "curve-style": "bezier",
-              label: "data(label)",
-              "font-size": 8,
-              color: "#798781",
-              "text-background-color": "#fff",
-              "text-background-opacity": 0.9,
-              "text-background-padding": "2px",
             },
           },
           {
@@ -1034,7 +1060,7 @@ function ImportCard({
       <div className="import-actions">
         <div className="import-safety">
           <ShieldCheck size={15} />
-          <span>Max 16 MiB · stays on this device · no hosted AI</span>
+          <span>Max 16 MiB · uploads stay local · cloud answers are opt-in</span>
         </div>
         <div>
           {preview ? (
@@ -1100,11 +1126,11 @@ function InsightCard({ insight }: { insight: Insight }) {
 
 function AdsPage({
   records,
-  hasData,
+  thematicOverlaps,
   onSelect,
 }: {
   records: AdRecord[];
-  hasData: boolean;
+  thematicOverlaps?: Overview["thematic_overlaps"];
   onSelect: (node: GraphNode) => void;
 }) {
   const advertisers = records.filter((record) => record.kind === "advertiser");
@@ -1123,10 +1149,10 @@ function AdsPage({
           <b>not</b> establish why a specific ad appeared.
         </span>
       </div>
-      {!hasData ? (
+      {records.length === 0 ? (
         <EmptyState
           title="No ad-profile records yet"
-          text="Import one of the supported advertising-information JSON files. The app will show categories separately from advertiser records."
+          text="No supported ad-profile records were found in this import. Add an advertising-information or ad-category JSON file to explore platform-reported entries."
         />
       ) : (
         <div className="ad-columns">
@@ -1145,6 +1171,61 @@ function AdsPage({
             empty="No advertiser records were found in the files you imported."
           />
         </div>
+      )}
+      {thematicOverlaps && thematicOverlaps.candidates.length > 0 && (
+        <section className="panel theme-panel" aria-labelledby="theme-title">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">OPENTRACE CALCULATION</span>
+              <h2 id="theme-title">Words that appear in both places</h2>
+            </div>
+            <EvidenceBadge kind="calculated" />
+          </div>
+          <p className="theme-method">
+            {thematicOverlaps.method} This is a prompt for exploration, not
+            evidence of ad targeting or delivery.
+          </p>
+          <div className="theme-list">
+            {thematicOverlaps.candidates.slice(0, 8).map((candidate, index) => {
+              const byId = new Map(
+                thematicOverlaps.records.map((record) => [record.record_id, record]),
+              );
+              const saved = byId.get(candidate.saved_post);
+              const match = byId.get(candidate.ad_record);
+              if (!saved || !match) return null;
+              const selectEvidence = (record: (typeof thematicOverlaps.records)[number]) =>
+                onSelect({
+                  id: record.record_id,
+                  label: record.name ?? "Export record",
+                  kind:
+                    record.kind === "saved_post"
+                      ? "SavedItem"
+                      : record.kind === "ad_category"
+                        ? "AdInterest"
+                        : "Advertiser",
+                  evidence_class: record.evidence_class,
+                });
+              return (
+                <div className="theme-row" key={`${candidate.saved_post}-${candidate.ad_record}-${index}`}>
+                  <button className="theme-record" onClick={() => selectEvidence(saved)}>
+                    <small>SAVED POST</small>
+                    <b>{saved.name}</b>
+                  </button>
+                  <span className="theme-terms">
+                    {candidate.shared_terms.map((term) => (
+                      <span key={term}>{term}</span>
+                    ))}
+                  </span>
+                  <button className="theme-record" onClick={() => selectEvidence(match)}>
+                    <small>{candidate.ad_record_kind === "advertiser" ? "ADVERTISER ENTRY" : "AD CATEGORY"}</small>
+                    <b>{match.name}</b>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p className="theme-caveat">{thematicOverlaps.limitation}</p>
+        </section>
       )}
     </>
   );
@@ -1210,12 +1291,13 @@ function AdRecordList({
 
 function ActivityPage({
   overview,
-  hasData,
+  onSelect,
 }: {
   overview: Overview | null;
-  hasData: boolean;
+  onSelect: (node: GraphNode) => void;
 }) {
   const saved = overview?.coverage.saved_posts ?? 0;
+  const recent = overview?.insights[0]?.evidence ?? [];
   return (
     <>
       <PageHeading
@@ -1223,7 +1305,7 @@ function ActivityPage({
         title="Activity, in context."
         description="A careful count of exported activity records—not a reconstruction of your feed."
       />
-      {hasData ? (
+      {saved > 0 ? (
         <>
           <div className="activity-summary panel">
             <div className="activity-summary-icon">
@@ -1253,6 +1335,51 @@ function ActivityPage({
               </span>
             </div>
           </div>
+          <section className="panel activity-timeline" aria-labelledby="timeline-title">
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">FROM YOUR EXPORT</span>
+                <h2 id="timeline-title">Saved-post activity</h2>
+              </div>
+              <EvidenceBadge kind="observed_activity" />
+            </div>
+            <div className="timeline-list">
+              {recent.map((item) => (
+                <button
+                  className="timeline-row"
+                  key={item.record_id}
+                  onClick={() =>
+                    onSelect({
+                      id: item.record_id,
+                      label: item.name ?? "Saved post record",
+                      kind: "SavedItem",
+                      evidence_class: "observed_activity",
+                    })
+                  }
+                >
+                  <span className="timeline-marker" />
+                  <span className="timeline-post">
+                    <b>{item.name ?? "Saved post record"}</b>
+                    <small>{item.source_file} · {item.source_locator}</small>
+                  </span>
+                  <time>
+                    {item.occurred_at
+                      ? new Intl.DateTimeFormat(undefined, {
+                          dateStyle: "medium",
+                          timeZone: "UTC",
+                        }).format(new Date(item.occurred_at * 1000))
+                      : "Date unavailable"}
+                  </time>
+                  <ArrowRight size={14} />
+                </button>
+              ))}
+            </div>
+            <p className="timeline-note">
+              Dates and titles are shown only when present in the imported
+              records. The list shows up to 20 recent saved records; it is not
+              a history of posts viewed.
+            </p>
+          </section>
         </>
       ) : (
         <EmptyState
@@ -1271,6 +1398,29 @@ function ConnectionsPage({
   graph: GraphData;
   onSelect: (node: GraphNode) => void;
 }) {
+  const [recordFilter, setRecordFilter] = useState("all");
+  const [showSources, setShowSources] = useState(false);
+  const visibleRecordKinds =
+    recordFilter === "saved"
+      ? new Set(["SavedItem"])
+      : recordFilter === "ads"
+        ? new Set(["Advertiser", "AdInterest"])
+        : new Set(["SavedItem", "Advertiser", "AdInterest"]);
+  const visibleNodeIds = new Set(
+    graph.nodes
+      .filter((node) =>
+        node.kind === "User" ||
+        visibleRecordKinds.has(node.kind) ||
+        (showSources && node.kind === "SourceRecord"),
+      )
+      .map((node) => node.id),
+  );
+  const visibleGraph = {
+    nodes: graph.nodes.filter((node) => visibleNodeIds.has(node.id)),
+    edges: graph.edges.filter(
+      (edge) => visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target),
+    ),
+  };
   return (
     <>
       <PageHeading
@@ -1279,7 +1429,7 @@ function ConnectionsPage({
         description="A small, curated view connects each imported record to the source location that supports it."
         action={
           <span className="graph-count">
-            {graph.nodes.length} nodes <span>·</span> {graph.edges.length} links
+            {visibleGraph.nodes.length} items <span>·</span> {visibleGraph.edges.length} links
           </span>
         }
       />
@@ -1287,7 +1437,25 @@ function ConnectionsPage({
         <div className="graph-toolbar">
           <div>
             <h2>Your records & their evidence</h2>
-            <p>Select a node to inspect its type and evidence class.</p>
+            <p>Start with your records. Turn on source locations when you want to inspect provenance.</p>
+          </div>
+          <div className="graph-controls">
+            <label>
+              Show
+              <select value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)}>
+                <option value="all">All records</option>
+                <option value="saved">Saved posts</option>
+                <option value="ads">Ad profile</option>
+              </select>
+            </label>
+            <label className="source-toggle">
+              <input
+                type="checkbox"
+                checked={showSources}
+                onChange={(event) => setShowSources(event.target.checked)}
+              />
+              Show source locations
+            </label>
           </div>
           <div className="graph-legend">
             <span>
@@ -1301,7 +1469,7 @@ function ConnectionsPage({
             </span>
           </div>
         </div>
-        <GraphView graph={graph} onSelect={onSelect} />
+        <GraphView graph={visibleGraph} onSelect={onSelect} />
       </div>
       <div className="graph-note">
         <LockKeyhole size={14} /> The graph is queried from your local Relate
