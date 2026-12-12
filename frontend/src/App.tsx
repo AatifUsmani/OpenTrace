@@ -566,7 +566,9 @@ export default function App() {
             ...(answerMode === "cloud"
               ? {
                   cloud_model:
-                    cloudModel.trim() || assistantOptions?.cloud_model || "gpt-4o-mini",
+                    cloudModel.trim() ||
+                    assistantOptions?.cloud_model ||
+                    "gpt-4o-mini",
                 }
               : {}),
           }),
@@ -1808,7 +1810,9 @@ function AskPage({
                   onChange={(event) => setCloudModel(event.target.value)}
                 />
                 <small>
-                  Defaults to {assistantOptions?.cloud_model ?? "gpt-4o-mini"}. Enter any model ID you want to try; OpenAI validates it when you send the request.
+                  Defaults to {assistantOptions?.cloud_model ?? "gpt-4o-mini"}.
+                  Enter any model ID you want to try; OpenAI validates it when
+                  you send the request.
                 </small>
               </label>
               <label className="remember-key-control">
