@@ -173,9 +173,9 @@ function friendlyError(code: string): string {
     cloud_rate_limited:
       "OpenAI rate-limited this request. Wait a moment and retry.",
     cloud_model_not_found:
-      "OpenAI does not recognize the configured model ID. Check OPENTRACE_CLOUD_MODEL against the models available to your API account; having credits does not enable every model.",
+      "OpenAI rejected this model for the request. Check the model ID and your API account settings, or try a different model ID.",
     cloud_model_access_denied:
-      "This OpenAI account does not have access to the configured model. Choose a model enabled for the API account.",
+      "OpenAI rejected this model for the request. Check the model ID and your API account settings, or try a different model ID.",
     cloud_endpoint_not_found:
       "The configured cloud API endpoint was not found. Check OPENTRACE_CLOUD_BASE_URL.",
     cloud_invalid_request:
@@ -411,6 +411,7 @@ export default function App() {
       return "";
     }
   });
+  const [cloudModel, setCloudModel] = useState("");
   const [answerMode, setAnswerMode] = useState<
     "deterministic" | "local" | "cloud"
   >("deterministic");
@@ -561,6 +562,12 @@ export default function App() {
             mode: answerMode,
             ...(answerMode === "cloud" && cloudApiKey.trim()
               ? { cloud_api_key: cloudApiKey.trim() }
+              : {}),
+            ...(answerMode === "cloud"
+              ? {
+                  cloud_model:
+                    cloudModel.trim() || assistantOptions?.cloud_model || "gpt-4o-mini",
+                }
               : {}),
           }),
           signal: AbortSignal.timeout(answerMode === "local" ? 65_000 : 55_000),
@@ -714,6 +721,8 @@ export default function App() {
                   setMode={setAnswerMode}
                   cloudApiKey={cloudApiKey}
                   setCloudApiKey={setCloudApiKey}
+                  cloudModel={cloudModel}
+                  setCloudModel={setCloudModel}
                   rememberCloudKey={rememberCloudKey}
                   setRememberCloudKey={setRememberCloudKey}
                   onClearCloudKey={() => {
@@ -1644,6 +1653,8 @@ function AskPage({
   setMode,
   cloudApiKey,
   setCloudApiKey,
+  cloudModel,
+  setCloudModel,
   rememberCloudKey,
   setRememberCloudKey,
   onClearCloudKey,
@@ -1662,6 +1673,8 @@ function AskPage({
   setMode: (value: "deterministic" | "local" | "cloud") => void;
   cloudApiKey: string;
   setCloudApiKey: (value: string) => void;
+  cloudModel: string;
+  setCloudModel: (value: string) => void;
   rememberCloudKey: boolean;
   setRememberCloudKey: (value: boolean) => void;
   onClearCloudKey: () => void;
@@ -1780,6 +1793,22 @@ function AskPage({
                   Use an API key from platform.openai.com. API billing is
                   separate from ChatGPT. Current model:{" "}
                   {assistantOptions?.cloud_model ?? "gpt-4o-mini"}.
+                </small>
+              </label>
+              <label className="cloud-key-control">
+                Model ID
+                <input
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={100}
+                  aria-label="Cloud model ID"
+                  placeholder={assistantOptions?.cloud_model ?? "gpt-4o-mini"}
+                  value={cloudModel}
+                  onChange={(event) => setCloudModel(event.target.value)}
+                />
+                <small>
+                  Defaults to {assistantOptions?.cloud_model ?? "gpt-4o-mini"}. Enter any model ID you want to try; OpenAI validates it when you send the request.
                 </small>
               </label>
               <label className="remember-key-control">

@@ -37,6 +37,7 @@ class QuestionRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     mode: Literal["deterministic", "local", "cloud"] = "deterministic"
     cloud_api_key: SecretStr | None = Field(default=None, repr=False)
+    cloud_model: str | None = Field(default=None, max_length=100)
 
     @field_validator("question")
     @classmethod
@@ -126,6 +127,7 @@ def ask(request: QuestionRequest) -> dict[str, object]:
                 if request.mode == "cloud" and request.cloud_api_key
                 else None
             ),
+            cloud_model=(request.cloud_model.strip() or None if request.cloud_model else None),
         )
     except LocalAgentError as error:
         status = 400 if isinstance(error, CloudConfigMissing) else 503

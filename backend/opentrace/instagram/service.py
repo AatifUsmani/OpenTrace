@@ -132,6 +132,12 @@ class InstagramService:
         question: str,
         mode: str = "deterministic",
         cloud_api_key: str | None = None,
+        cloud_model: str | None = None,
     ) -> dict[str, object]:
         """Answer using the selected deterministic, local, or cloud synthesis mode."""
-        return self.agent.answer(question, mode=mode, cloud_api_key=cloud_api_key)
+        return self.agent.answer(
+            question,
+            mode=mode,
+            cloud_api_key=cloud_api_key,
+            cloud_model=cloud_model,
+        )

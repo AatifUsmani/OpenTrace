@@ -51,7 +51,7 @@ OPENTRACE_RELATE_PATH="$PWD/.opentrace-relate" uv run --locked uvicorn opentrace
 
 The API binds to loopback. Relate creates the configured store when an operation first opens it. Keep this process running while using the web app. Local mode uses the default model `qwen3.5:9b`; configure `OPENTRACE_OLLAMA_MODEL` or `OPENTRACE_OLLAMA_URL` if needed. The `.opentrace-relate/` directory persists across API restarts and is ignored by Git.
 
-The OpenAI API key can be entered directly in the Cloud mode panel. For a locally managed setup instead, you may configure `OPENTRACE_CLOUD_API_KEY` in the backend process environment; the default model is `gpt-4o-mini`, chosen as a practical, lower-cost option for a small demo budget. A funded API account does not provide access to arbitrary model names: the model ID must exist and be enabled for that API account/endpoint. If OpenAI reports model-not-found or access denied, choose a model ID available to your account with `OPENTRACE_CLOUD_MODEL`. `OPENTRACE_CLOUD_BASE_URL` can select another OpenAI-compatible HTTPS endpoint. Never commit API keys.
+The OpenAI API key can be entered directly in the Cloud mode panel. For a locally managed setup instead, you may configure `OPENTRACE_CLOUD_API_KEY` in the backend process environment; the default model is `gpt-4o-mini`, a cost-conscious choice for a small demo budget. The Cloud panel also lets you enter a model ID per request; the provider validates model IDs against the selected API account and endpoint. `OPENTRACE_CLOUD_MODEL` sets the default and `OPENTRACE_CLOUD_BASE_URL` can select another OpenAI-compatible HTTPS endpoint. Never commit API keys.
 
 ### 2. Start the web app
 

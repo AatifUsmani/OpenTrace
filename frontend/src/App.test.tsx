@@ -303,6 +303,8 @@ describe("OpenTrace local UI", () => {
     await user.selectOptions(screen.getByLabelText("Answer mode"), "cloud");
     await user.click(screen.getByLabelText("Remember on this device"));
     await user.type(screen.getByLabelText("OpenAI API key"), "sk-test-key");
+    await user.clear(screen.getByLabelText("Cloud model ID"));
+    await user.type(screen.getByLabelText("Cloud model ID"), "gpt-4o");
     await user.type(
       screen.getByLabelText("Question for OpenTrace"),
       "Which advertisers appear?",
@@ -313,6 +315,7 @@ describe("OpenTrace local UI", () => {
     expect(requestBody).toMatchObject({
       mode: "cloud",
       cloud_api_key: "sk-test-key",
+      cloud_model: "gpt-4o",
       question: "Which advertisers appear?",
     });
     expect(screen.getByLabelText("OpenAI API key")).toHaveValue("sk-test-key");
@@ -357,7 +360,7 @@ describe("OpenTrace local UI", () => {
     await user.click(screen.getByRole("button", { name: "Send question" }));
 
     expect(
-      await screen.findByText(/does not recognize the configured model ID/),
+      await screen.findByText(/OpenAI rejected this model for the request/),
     ).toBeInTheDocument();
     expect(screen.getByText("Cloud opt-in")).toBeInTheDocument();
     expect(

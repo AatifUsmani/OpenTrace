@@ -118,8 +118,20 @@ def test_api_forwards_user_key_only_for_cloud_mode_and_never_returns_it(
     service = InstagramService(tmp_path / "local-store")
     calls: list[dict[str, object]] = []
 
-    def answer(question: str, mode: str = "deterministic", cloud_api_key=None):
-        calls.append({"question": question, "mode": mode, "cloud_api_key": cloud_api_key})
+    def answer(
+        question: str,
+        mode: str = "deterministic",
+        cloud_api_key=None,
+        cloud_model=None,
+    ):
+        calls.append(
+            {
+                "question": question,
+                "mode": mode,
+                "cloud_api_key": cloud_api_key,
+                "cloud_model": cloud_model,
+            }
+        )
         return {"answer": "safe response", "mode": mode}
 
     monkeypatch.setattr(service, "answer", answer)
@@ -132,6 +144,7 @@ def test_api_forwards_user_key_only_for_cloud_mode_and_never_returns_it(
             "question": "Which advertisers appear?",
             "mode": "cloud",
             "cloud_api_key": secret,
+            "cloud_model": "gpt-4o",
         },
     )
 
@@ -141,6 +154,7 @@ def test_api_forwards_user_key_only_for_cloud_mode_and_never_returns_it(
             "question": "Which advertisers appear?",
             "mode": "cloud",
             "cloud_api_key": secret,
+            "cloud_model": "gpt-4o",
         }
     ]
     assert secret not in response.text
@@ -215,9 +229,15 @@ def test_api_reports_local_ollama_unavailable_without_echoing_question(
 ) -> None:
     service = InstagramService(tmp_path / "local-store")
 
-    def unavailable(_question: str, mode: str = "deterministic", cloud_api_key: str | None = None):
+    def unavailable(
+        _question: str,
+        mode: str = "deterministic",
+        cloud_api_key: str | None = None,
+        cloud_model: str | None = None,
+    ):
         assert mode == "local"
         assert cloud_api_key is None
+        assert cloud_model is None
         raise OllamaUnavailable("ollama_unavailable")
 
     monkeypatch.setattr(service, "answer", unavailable)

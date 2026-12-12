@@ -340,14 +340,19 @@ class RelateResearchAgent:
         return None
 
     def _answer_cloud(
-        self, question: str, result: dict[str, Any], api_key: str | None = None
+        self,
+        question: str,
+        result: dict[str, Any],
+        api_key: str | None = None,
+        model: str | None = None,
     ) -> tuple[str, int]:
         effective_api_key = api_key or self.cloud_api_key
         if not effective_api_key:
             raise CloudConfigMissing("cloud_config_missing")
+        selected_model = model or self.cloud_model
         payload = json.dumps(
             {
-                "model": self.cloud_model,
+                "model": selected_model,
                 "max_completion_tokens": 250,
                 "messages": [
                     {
@@ -407,6 +412,7 @@ class RelateResearchAgent:
         question: str,
         mode: str = "local",
         cloud_api_key: str | None = None,
+        cloud_model: str | None = None,
     ) -> dict[str, Any]:
         """Answer in the requested mode and return app-derived source citations."""
         normalized = question.strip()
@@ -458,17 +464,20 @@ class RelateResearchAgent:
         if mode == "cloud":
             if not (cloud_api_key or self.cloud_api_key):
                 raise CloudConfigMissing("cloud_config_missing")
+            selected_model = (
+                cloud_model.strip() if cloud_model and cloud_model.strip() else self.cloud_model
+            )
             tool_name = self._select_tool(normalized)
             if tool_name is None:
                 response = self._abstention()
-                response.update({"mode": mode, "model": self.cloud_model})
+                response.update({"mode": mode, "model": selected_model})
                 return response
             retrieval_started = time.monotonic()
             result = self._bounded_tool_result(self._execute_tool(tool_name, {}))
             retrieval_latency_ms = round((time.monotonic() - retrieval_started) * 1000)
             if not result.get("records"):
                 response = self._abstention()
-                response.update({"mode": mode, "model": self.cloud_model})
+                response.update({"mode": mode, "model": selected_model})
                 return response
             source_records = result.get("records", [])
             sources = {
@@ -488,7 +497,7 @@ class RelateResearchAgent:
                 if record.get("source_file") and record.get("source_locator")
             }
             content, provider_latency_ms = self._answer_cloud(
-                normalized, result, api_key=cloud_api_key
+                normalized, result, api_key=cloud_api_key, model=selected_model
             )
             response = self._result(
                 content,
@@ -496,7 +505,7 @@ class RelateResearchAgent:
                 {str(result.get("evidence_class", "unavailable"))},
                 {str(result["limitation"])} if result.get("limitation") else set(),
             )
-            response["model"] = self.cloud_model
+            response["model"] = selected_model
             response["mode"] = mode
             response["retrieval_latency_ms"] = retrieval_latency_ms
             response["provider_latency_ms"] = provider_latency_ms

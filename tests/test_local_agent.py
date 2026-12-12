@@ -85,17 +85,21 @@ def test_cloud_mode_sends_only_question_and_bounded_relate_evidence(
 
     monkeypatch.setattr("opentrace.instagram.local_agent.urlopen", fake_urlopen)
     answer = RelateResearchAgent(store, cloud_model="test-cloud-model").answer(
-        "Which advertisers appear?", mode="cloud", cloud_api_key="test-secret"
+        "Which advertisers appear?",
+        mode="cloud",
+        cloud_api_key="test-secret",
+        cloud_model="gpt-4o",
     )
 
     payload = captured["payload"]
     user_message = json.loads(payload["messages"][1]["content"])
     assert captured["authorization"] == "Bearer test-secret"
     assert captured["timeout"] == 30
-    assert payload["model"] == "test-cloud-model"
+    assert payload["model"] == "gpt-4o"
     assert user_message["question"] == "Which advertisers appear?"
     assert len(user_message["evidence"]["records"]) == 3
     assert answer["mode"] == "cloud"
+    assert answer["model"] == "gpt-4o"
     assert isinstance(answer["provider_latency_ms"], int)
     assert answer["cloud_disclosure"].startswith("Question and bounded retrieved evidence")
     assert len(answer["evidence"]) == 3
