@@ -264,7 +264,9 @@ describe("OpenTrace local UI", () => {
     await user.click(screen.getByRole("button", { name: "Ask OpenTrace" }));
     await user.selectOptions(screen.getByLabelText("Answer mode"), "cloud");
 
-    expect(await screen.findByText(/Enter an OpenAI API key below/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Enter an OpenAI API key below/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent(
       "sends your question and bounded records retrieved",
     );
@@ -301,7 +303,10 @@ describe("OpenTrace local UI", () => {
     await user.selectOptions(screen.getByLabelText("Answer mode"), "cloud");
     await user.click(screen.getByLabelText("Remember on this device"));
     await user.type(screen.getByLabelText("OpenAI API key"), "sk-test-key");
-    await user.type(screen.getByLabelText("Question for OpenTrace"), "Which advertisers appear?");
+    await user.type(
+      screen.getByLabelText("Question for OpenTrace"),
+      "Which advertisers appear?",
+    );
     await user.click(screen.getByRole("button", { name: "Send question" }));
 
     await screen.findByText("No evidence");
@@ -345,12 +350,19 @@ describe("OpenTrace local UI", () => {
     await user.click(screen.getByRole("button", { name: "Ask OpenTrace" }));
     await user.selectOptions(screen.getByLabelText("Answer mode"), "cloud");
     await user.type(screen.getByLabelText("OpenAI API key"), "sk-test");
-    await user.type(screen.getByLabelText("Question for OpenTrace"), "Which advertisers appear?");
+    await user.type(
+      screen.getByLabelText("Question for OpenTrace"),
+      "Which advertisers appear?",
+    );
     await user.click(screen.getByRole("button", { name: "Send question" }));
 
-    expect(await screen.findByText(/does not recognize the configured model ID/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/does not recognize the configured model ID/),
+    ).toBeInTheDocument();
     expect(screen.getByText("Cloud opt-in")).toBeInTheDocument();
-    expect(screen.queryByText(/local model took too long/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/local model took too long/i),
+    ).not.toBeInTheDocument();
   });
 
   it("offers the cross-source theme question after importing data", async () => {
@@ -416,7 +428,9 @@ describe("OpenTrace local UI", () => {
     );
     expect(submittedMode).toBe("local");
     expect(
-      await screen.findByText("Possible exact-word theme overlap; not causal evidence."),
+      await screen.findByText(
+        "Possible exact-word theme overlap; not causal evidence.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("Local model · qwen3.5:9b")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Balcony gardening/ }));
@@ -460,7 +474,8 @@ describe("OpenTrace local UI", () => {
               name: "Northstar Gardening Supply",
               relationship: "matched audience list",
               evidence_class: "platform_reported",
-              source_file: "advertisers_using_your_activity_or_information.json",
+              source_file:
+                "advertisers_using_your_activity_or_information.json",
               source_locator: "section:0/advertiser:0",
             },
           ],
@@ -508,12 +523,22 @@ describe("OpenTrace local UI", () => {
     await screen.findByText("Your Instagram, understood.");
 
     await user.click(screen.getByRole("button", { name: "Ad profile" }));
-    expect(await screen.findByText("Words that appear in both places")).toBeInTheDocument();
-    expect(screen.getByText("gardening", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText(/not evidence of ad targeting or delivery/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Words that appear in both places"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("gardening", { selector: "span" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/not evidence of ad targeting or delivery/),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Activity" }));
-    expect(await screen.findByText("Balcony gardening for beginners")).toBeInTheDocument();
-    expect(screen.getByText(/up to 20 recent saved records/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Balcony gardening for beginners"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/up to 20 recent saved records/),
+    ).toBeInTheDocument();
   });
 });

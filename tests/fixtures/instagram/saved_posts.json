@@ -3,30 +3,30 @@
     "timestamp": 1796500000,
     "media": [],
     "label_values": [
-      {"label": "Title", "value": "Balcony gardening for beginners"},
-      {"label": "Caption", "value": "Invented text; not a real post."},
-      {"label": "URL", "href": "https://example.invalid/synthetic"}
+      { "label": "Title", "value": "Balcony gardening for beginners" },
+      { "label": "Caption", "value": "Invented text; not a real post." },
+      { "label": "URL", "href": "https://example.invalid/synthetic" }
     ]
   },
   {
     "timestamp": 1796500300,
     "media": [],
     "label_values": [
-      {"label": "Title", "value": "A guide to urban gardening"}
+      { "label": "Title", "value": "A guide to urban gardening" }
     ]
   },
   {
     "timestamp": 1796500600,
     "media": [],
     "label_values": [
-      {"label": "Title", "value": "Street photography at night"}
+      { "label": "Title", "value": "Street photography at night" }
     ]
   },
   {
     "timestamp": 1796500900,
     "media": [],
     "label_values": [
-      {"label": "Title", "value": "Weekend landscape photography"}
+      { "label": "Title", "value": "Weekend landscape photography" }
     ]
   }
 ]

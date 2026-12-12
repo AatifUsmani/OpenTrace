@@ -411,8 +411,11 @@ export default function App() {
       return "";
     }
   });
-  const [answerMode, setAnswerMode] = useState<"deterministic" | "local" | "cloud">("deterministic");
-  const [assistantOptions, setAssistantOptions] = useState<AssistantOptions | null>(null);
+  const [answerMode, setAnswerMode] = useState<
+    "deterministic" | "local" | "cloud"
+  >("deterministic");
+  const [assistantOptions, setAssistantOptions] =
+    useState<AssistantOptions | null>(null);
   const [questionBusy, setQuestionBusy] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -449,7 +452,10 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("opentrace.remember-cloud-key", String(rememberCloudKey));
+      localStorage.setItem(
+        "opentrace.remember-cloud-key",
+        String(rememberCloudKey),
+      );
       if (rememberCloudKey && cloudApiKey) {
         localStorage.setItem("opentrace.cloud-api-key", cloudApiKey);
       } else {
@@ -572,9 +578,7 @@ export default function App() {
           : reason instanceof Error
             ? reason.message
             : "request_failed";
-      setAskError(
-        friendlyError(errorCode),
-      );
+      setAskError(friendlyError(errorCode));
     } finally {
       setQuestionBusy(false);
     }
@@ -696,10 +700,7 @@ export default function App() {
                 />
               )}
               {page === "activity" && (
-                <ActivityPage
-                  overview={overview}
-                  onSelect={setNode}
-                />
+                <ActivityPage overview={overview} onSelect={setNode} />
               )}
               {page === "connections" && (
                 <ConnectionsPage graph={graph} onSelect={setNode} />
@@ -1182,7 +1183,9 @@ function ImportCard({
       <div className="import-actions">
         <div className="import-safety">
           <ShieldCheck size={15} />
-          <span>Max 16 MiB · uploads stay local · cloud answers are opt-in</span>
+          <span>
+            Max 16 MiB · uploads stay local · cloud answers are opt-in
+          </span>
         </div>
         <div>
           {preview ? (
@@ -1310,12 +1313,17 @@ function AdsPage({
           <div className="theme-list">
             {thematicOverlaps.candidates.slice(0, 8).map((candidate, index) => {
               const byId = new Map(
-                thematicOverlaps.records.map((record) => [record.record_id, record]),
+                thematicOverlaps.records.map((record) => [
+                  record.record_id,
+                  record,
+                ]),
               );
               const saved = byId.get(candidate.saved_post);
               const match = byId.get(candidate.ad_record);
               if (!saved || !match) return null;
-              const selectEvidence = (record: (typeof thematicOverlaps.records)[number]) =>
+              const selectEvidence = (
+                record: (typeof thematicOverlaps.records)[number],
+              ) =>
                 onSelect({
                   id: record.record_id,
                   label: record.name ?? "Export record",
@@ -1328,8 +1336,14 @@ function AdsPage({
                   evidence_class: record.evidence_class,
                 });
               return (
-                <div className="theme-row" key={`${candidate.saved_post}-${candidate.ad_record}-${index}`}>
-                  <button className="theme-record" onClick={() => selectEvidence(saved)}>
+                <div
+                  className="theme-row"
+                  key={`${candidate.saved_post}-${candidate.ad_record}-${index}`}
+                >
+                  <button
+                    className="theme-record"
+                    onClick={() => selectEvidence(saved)}
+                  >
                     <small>SAVED POST</small>
                     <b>{saved.name}</b>
                   </button>
@@ -1338,8 +1352,15 @@ function AdsPage({
                       <span key={term}>{term}</span>
                     ))}
                   </span>
-                  <button className="theme-record" onClick={() => selectEvidence(match)}>
-                    <small>{candidate.ad_record_kind === "advertiser" ? "ADVERTISER ENTRY" : "AD CATEGORY"}</small>
+                  <button
+                    className="theme-record"
+                    onClick={() => selectEvidence(match)}
+                  >
+                    <small>
+                      {candidate.ad_record_kind === "advertiser"
+                        ? "ADVERTISER ENTRY"
+                        : "AD CATEGORY"}
+                    </small>
                     <b>{match.name}</b>
                   </button>
                 </div>
@@ -1457,7 +1478,10 @@ function ActivityPage({
               </span>
             </div>
           </div>
-          <section className="panel activity-timeline" aria-labelledby="timeline-title">
+          <section
+            className="panel activity-timeline"
+            aria-labelledby="timeline-title"
+          >
             <div className="panel-heading">
               <div>
                 <span className="eyebrow">FROM YOUR EXPORT</span>
@@ -1482,7 +1506,9 @@ function ActivityPage({
                   <span className="timeline-marker" />
                   <span className="timeline-post">
                     <b>{item.name ?? "Saved post record"}</b>
-                    <small>{item.source_file} · {item.source_locator}</small>
+                    <small>
+                      {item.source_file} · {item.source_locator}
+                    </small>
                   </span>
                   <time>
                     {item.occurred_at
@@ -1498,8 +1524,8 @@ function ActivityPage({
             </div>
             <p className="timeline-note">
               Dates and titles are shown only when present in the imported
-              records. The list shows up to 20 recent saved records; it is not
-              a history of posts viewed.
+              records. The list shows up to 20 recent saved records; it is not a
+              history of posts viewed.
             </p>
           </section>
         </>
@@ -1530,17 +1556,19 @@ function ConnectionsPage({
         : new Set(["SavedItem", "Advertiser", "AdInterest"]);
   const visibleNodeIds = new Set(
     graph.nodes
-      .filter((node) =>
-        node.kind === "User" ||
-        visibleRecordKinds.has(node.kind) ||
-        (showSources && node.kind === "SourceRecord"),
+      .filter(
+        (node) =>
+          node.kind === "User" ||
+          visibleRecordKinds.has(node.kind) ||
+          (showSources && node.kind === "SourceRecord"),
       )
       .map((node) => node.id),
   );
   const visibleGraph = {
     nodes: graph.nodes.filter((node) => visibleNodeIds.has(node.id)),
     edges: graph.edges.filter(
-      (edge) => visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target),
+      (edge) =>
+        visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target),
     ),
   };
   return (
@@ -1551,7 +1579,8 @@ function ConnectionsPage({
         description="A small, curated view connects each imported record to the source location that supports it."
         action={
           <span className="graph-count">
-            {visibleGraph.nodes.length} items <span>·</span> {visibleGraph.edges.length} links
+            {visibleGraph.nodes.length} items <span>·</span>{" "}
+            {visibleGraph.edges.length} links
           </span>
         }
       />
@@ -1559,12 +1588,18 @@ function ConnectionsPage({
         <div className="graph-toolbar">
           <div>
             <h2>Your records & their evidence</h2>
-            <p>Start with your records. Turn on source locations when you want to inspect provenance.</p>
+            <p>
+              Start with your records. Turn on source locations when you want to
+              inspect provenance.
+            </p>
           </div>
           <div className="graph-controls">
             <label>
               Show
-              <select value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)}>
+              <select
+                value={recordFilter}
+                onChange={(event) => setRecordFilter(event.target.value)}
+              >
                 <option value="all">All records</option>
                 <option value="saved">Saved posts</option>
                 <option value="ads">Ad profile</option>
@@ -1711,7 +1746,9 @@ function AskPage({
                 setMode(nextMode);
               }}
             >
-              <option value="deterministic">Deterministic · no model or network</option>
+              <option value="deterministic">
+                Deterministic · no model or network
+              </option>
               <option value="local">Local · Ollama on this device</option>
               <option value="cloud">Cloud · send selected evidence</option>
             </select>
@@ -1740,14 +1777,18 @@ function AskPage({
                   onChange={(event) => setCloudApiKey(event.target.value)}
                 />
                 <small>
-                  Use an API key from platform.openai.com. API billing is separate from ChatGPT. Current model: {assistantOptions?.cloud_model ?? "gpt-4o-mini"}.
+                  Use an API key from platform.openai.com. API billing is
+                  separate from ChatGPT. Current model:{" "}
+                  {assistantOptions?.cloud_model ?? "gpt-4o-mini"}.
                 </small>
               </label>
               <label className="remember-key-control">
                 <input
                   type="checkbox"
                   checked={rememberCloudKey}
-                  onChange={(event) => setRememberCloudKey(event.target.checked)}
+                  onChange={(event) =>
+                    setRememberCloudKey(event.target.checked)
+                  }
                 />
                 Remember on this device
               </label>
@@ -1761,7 +1802,13 @@ function AskPage({
                 </button>
               )}
               <p className="cloud-disclosure" role="note">
-                Cloud mode sends your question and bounded records retrieved for that question to the configured OpenAI-compatible provider (OpenAI by default). It does not send the raw export, captions, or URLs. The provider may process data under its API terms. Your key is sent to the local backend and provider for this request. If you choose Remember, it is stored in this browser's local storage and is not encrypted by OpenTrace.
+                Cloud mode sends your question and bounded records retrieved for
+                that question to the configured OpenAI-compatible provider
+                (OpenAI by default). It does not send the raw export, captions,
+                or URLs. The provider may process data under its API terms. Your
+                key is sent to the local backend and provider for this request.
+                If you choose Remember, it is stored in this browser's local
+                storage and is not encrypted by OpenTrace.
               </p>
             </>
           )}
@@ -1824,7 +1871,8 @@ function AskPage({
               )}
               {typeof answer.provider_latency_ms === "number" && (
                 <span className="answer-model">
-                  Provider {Math.max(0, answer.provider_latency_ms / 1000).toFixed(1)}s
+                  Provider{" "}
+                  {Math.max(0, answer.provider_latency_ms / 1000).toFixed(1)}s
                 </span>
               )}
               <EvidenceBadge
@@ -1878,7 +1926,8 @@ function AskPage({
       <div className="deterministic-note">
         <LockKeyhole size={14} />
         <span>
-          Fixed, read-only Relate retrievals · choose local-only or opt-in cloud answers
+          Fixed, read-only Relate retrievals · choose local-only or opt-in cloud
+          answers
         </span>
       </div>
     </>
@@ -1923,8 +1972,8 @@ function PrivacyPage({ overview }: { overview: Overview | null }) {
           <h2>Designed for local exploration.</h2>
           <p>
             There is no account login, cloud sync, or scraping. Deterministic
-            and local modes keep inference on-device; cloud answers are
-            optional and disclose the bounded data sent before submission.
+            and local modes keep inference on-device; cloud answers are optional
+            and disclose the bounded data sent before submission.
           </p>
         </div>
         <span className="local-pill">

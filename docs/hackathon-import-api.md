@@ -29,16 +29,16 @@ Deterministic mode requires no model, cloud credential, or network access. Local
 
 ## Endpoints
 
-| Method and path                                   | Purpose                                                                                                                          |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`                                 | Process liveness; does not open the graph.                                                                                       |
-| `POST /api/preview?filename=<supported basename>` | Send the selected JSON file as the raw request body; return counts/evidence classes without storing records.                     |
-| `POST /api/import?filename=<supported basename>`  | Send the same raw body; idempotently upsert canonical records and source evidence in the persistent graph.                       |
-| `GET /api/overview`                               | Graph-backed coverage, platform-reported ad records, saved-post count insight, and limitations.                                  |
-| `GET /api/graph`                                  | Bounded curated graph nodes/edges, including source evidence references.                                                         |
-| `GET /api/evidence/{record_id}`                   | Follow the Relate evidence edge for one canonical record.                                                                        |
-| `GET /api/assistant-options`                       | List supported modes and report whether cloud credentials are configured, without returning secrets.                             |
-| `POST /api/ask`                                   | Answer using fixed, read-only Relate retrievals and the selected deterministic, local, or cloud response mode.                   |
+| Method and path                                   | Purpose                                                                                                        |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                                 | Process liveness; does not open the graph.                                                                     |
+| `POST /api/preview?filename=<supported basename>` | Send the selected JSON file as the raw request body; return counts/evidence classes without storing records.   |
+| `POST /api/import?filename=<supported basename>`  | Send the same raw body; idempotently upsert canonical records and source evidence in the persistent graph.     |
+| `GET /api/overview`                               | Graph-backed coverage, platform-reported ad records, saved-post count insight, and limitations.                |
+| `GET /api/graph`                                  | Bounded curated graph nodes/edges, including source evidence references.                                       |
+| `GET /api/evidence/{record_id}`                   | Follow the Relate evidence edge for one canonical record.                                                      |
+| `GET /api/assistant-options`                      | List supported modes and report whether cloud credentials are configured, without returning secrets.           |
+| `POST /api/ask`                                   | Answer using fixed, read-only Relate retrievals and the selected deterministic, local, or cloud response mode. |
 
 `POST /api/ask` accepts `{"question":"...","mode":"deterministic"}`; `mode` may be `deterministic`, `local`, or `cloud` and defaults to `deterministic`. Every response gets citations from source records in the application, not model-generated citation text.
 
