@@ -97,6 +97,11 @@ type GraphNode = {
 
 type GraphEdge = { source: string; target: string; label: string };
 type GraphData = { nodes: GraphNode[]; edges: GraphEdge[] };
+type AssistantOptions = {
+  cloud_configured: boolean;
+  local_model: string;
+  cloud_model: string;
+};
 type Preview = {
   status: string;
   source_file: string;
@@ -147,6 +152,48 @@ function friendlyError(code: string): string {
     empty_file: "Choose a JSON file that contains data.",
     request_failed:
       "The local API didn't complete that request. Is it running?",
+    ollama_unavailable:
+      "The local AI model isn't reachable. Start Ollama and try again; your export stays on this device.",
+    ollama_timeout:
+      "The local model took too long to answer. Try again, or choose a smaller Ollama model in your local settings.",
+    ollama_model_missing:
+      "The configured Ollama model isn't available. Pull the model shown in the local setup instructions, then try again.",
+    ollama_request_failed:
+      "Ollama couldn't complete the local request. Check that the selected model is installed and running.",
+    ollama_invalid_response:
+      "The local model returned an unreadable response. Try again or select a compatible Ollama model.",
+    ollama_response_truncated:
+      "The local model's answer was cut off. Try a shorter question or a model with more available memory.",
+    cloud_config_missing:
+      "Cloud mode needs an OpenAI API key. Enter one in the Cloud panel or choose deterministic/local mode.",
+    cloud_invalid_api_key:
+      "OpenAI rejected this API key. Check that you copied a valid API key from the OpenAI platform account.",
+    cloud_insufficient_quota:
+      "OpenAI reports no usable API quota. Check API billing/credits and usage limits; a ChatGPT subscription is separate.",
+    cloud_rate_limited:
+      "OpenAI rate-limited this request. Wait a moment and retry.",
+    cloud_model_not_found:
+      "OpenAI does not recognize the configured model ID. Check OPENTRACE_CLOUD_MODEL against the models available to your API account; having credits does not enable every model.",
+    cloud_model_access_denied:
+      "This OpenAI account does not have access to the configured model. Choose a model enabled for the API account.",
+    cloud_endpoint_not_found:
+      "The configured cloud API endpoint was not found. Check OPENTRACE_CLOUD_BASE_URL.",
+    cloud_invalid_request:
+      "OpenAI rejected the request format for this model. Check the configured model ID or update the provider endpoint.",
+    cloud_provider_error:
+      "OpenAI reported a server error. Retry shortly; your local records are unchanged.",
+    cloud_timeout:
+      "The cloud provider did not respond within 30 seconds. Check your connection or provider status and retry; this is not an Ollama timeout.",
+    cloud_network_error:
+      "OpenTrace couldn't connect to the cloud provider. Check your internet connection and the configured API endpoint.",
+    deterministic_timeout:
+      "The local evidence query took unexpectedly long. Restart the backend and retry; if it persists, the imported graph may need optimization.",
+    cloud_response_too_large:
+      "The cloud provider returned an unexpectedly large response; try again.",
+    cloud_request_failed:
+      "The configured cloud provider couldn't complete the request. Check the model ID, API account access, network connection, and try again.",
+    cloud_invalid_response:
+      "The configured cloud provider returned an unreadable answer.",
   };
   return (
     messages[code] ??
@@ -347,7 +394,27 @@ export default function App() {
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [answer, setAnswer] = useState<Record<string, unknown> | null>(null);
   const [question, setQuestion] = useState("");
+  const [rememberCloudKey, setRememberCloudKey] = useState(() => {
+    try {
+      return localStorage.getItem("opentrace.remember-cloud-key") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [cloudApiKey, setCloudApiKey] = useState(() => {
+    try {
+      if (localStorage.getItem("opentrace.remember-cloud-key") !== "true") {
+        return "";
+      }
+      return localStorage.getItem("opentrace.cloud-api-key") ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [answerMode, setAnswerMode] = useState<"deterministic" | "local" | "cloud">("deterministic");
+  const [assistantOptions, setAssistantOptions] = useState<AssistantOptions | null>(null);
   const [questionBusy, setQuestionBusy] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -375,7 +442,23 @@ export default function App() {
 
   useEffect(() => {
     void refresh(true);
+    void api<AssistantOptions>("/api/assistant-options")
+      .then(setAssistantOptions)
+      .catch(() => setAssistantOptions(null));
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("opentrace.remember-cloud-key", String(rememberCloudKey));
+      if (rememberCloudKey && cloudApiKey) {
+        localStorage.setItem("opentrace.cloud-api-key", cloudApiKey);
+      } else {
+        localStorage.removeItem("opentrace.cloud-api-key");
+      }
+    } catch {
+      // Storage may be disabled or full; never block local use.
+    }
+  }, [cloudApiKey, rememberCloudKey]);
 
   const chooseFile = (candidate?: File) => {
     setError(null);
@@ -461,19 +544,36 @@ export default function App() {
     setQuestionBusy(true);
     setAnswer(null);
     setError(null);
+    setAskError(null);
     try {
       setAnswer(
         await api<Record<string, unknown>>("/api/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: nextQuestion }),
+          body: JSON.stringify({
+            question: nextQuestion,
+            mode: answerMode,
+            ...(answerMode === "cloud" && cloudApiKey.trim()
+              ? { cloud_api_key: cloudApiKey.trim() }
+              : {}),
+          }),
+          signal: AbortSignal.timeout(answerMode === "local" ? 65_000 : 55_000),
         }),
       );
     } catch (reason) {
-      setError(
-        friendlyError(
-          reason instanceof Error ? reason.message : "request_failed",
-        ),
+      const errorCode =
+        reason instanceof Error &&
+        (reason.name === "TimeoutError" || reason.name === "AbortError")
+          ? answerMode === "cloud"
+            ? "cloud_timeout"
+            : answerMode === "deterministic"
+              ? "deterministic_timeout"
+              : "ollama_timeout"
+          : reason instanceof Error
+            ? reason.message
+            : "request_failed";
+      setAskError(
+        friendlyError(errorCode),
       );
     } finally {
       setQuestionBusy(false);
@@ -523,8 +623,8 @@ export default function App() {
           <div className="privacy-mini">
             <ShieldCheck size={16} />
             <span>
-              <b>Your data stays here</b>
-              <small>Processed on this device</small>
+              <b>Your exports stay here</b>
+              <small>Cloud answers are opt-in</small>
             </span>
           </div>
           <div className="version">OPENTRACE · LOCAL PREVIEW</div>
@@ -538,7 +638,12 @@ export default function App() {
           </div>
           <div className="topbar-actions">
             <span className="local-indicator">
-              <span className="status-dot" /> Local only
+              <span className="status-dot" />
+              {answerMode === "cloud"
+                ? "Cloud opt-in"
+                : answerMode === "local"
+                  ? "Local model"
+                  : "On device"}
             </span>
             <button
               className="icon-button"
@@ -586,12 +691,15 @@ export default function App() {
               {page === "ads" && (
                 <AdsPage
                   records={overview?.ad_profile ?? []}
-                  hasData={hasData}
+                  thematicOverlaps={overview?.thematic_overlaps}
                   onSelect={setNode}
                 />
               )}
               {page === "activity" && (
-                <ActivityPage overview={overview} hasData={hasData} />
+                <ActivityPage
+                  overview={overview}
+                  onSelect={setNode}
+                />
               )}
               {page === "connections" && (
                 <ConnectionsPage graph={graph} onSelect={setNode} />
@@ -601,9 +709,23 @@ export default function App() {
                   answer={answer}
                   question={question}
                   setQuestion={setQuestion}
+                  mode={answerMode}
+                  setMode={setAnswerMode}
+                  cloudApiKey={cloudApiKey}
+                  setCloudApiKey={setCloudApiKey}
+                  rememberCloudKey={rememberCloudKey}
+                  setRememberCloudKey={setRememberCloudKey}
+                  onClearCloudKey={() => {
+                    setCloudApiKey("");
+                    setRememberCloudKey(false);
+                  }}
+                  askError={askError}
+                  assistantOptions={assistantOptions}
                   busy={questionBusy}
                   onAsk={ask}
                   hasData={hasData}
+                  overview={overview}
+                  onSelect={setNode}
                 />
               )}
               {page === "privacy" && <PrivacyPage overview={overview} />}
@@ -1483,28 +1605,62 @@ function AskPage({
   answer,
   question,
   setQuestion,
+  mode,
+  setMode,
+  cloudApiKey,
+  setCloudApiKey,
+  rememberCloudKey,
+  setRememberCloudKey,
+  onClearCloudKey,
+  askError,
+  assistantOptions,
   busy,
   onAsk,
   hasData,
+  overview,
+  onSelect,
 }: {
   answer: Record<string, unknown> | null;
   question: string;
   setQuestion: (value: string) => void;
+  mode: "deterministic" | "local" | "cloud";
+  setMode: (value: "deterministic" | "local" | "cloud") => void;
+  cloudApiKey: string;
+  setCloudApiKey: (value: string) => void;
+  rememberCloudKey: boolean;
+  setRememberCloudKey: (value: boolean) => void;
+  onClearCloudKey: () => void;
+  askError: string | null;
+  assistantOptions: AssistantOptions | null;
   busy: boolean;
   onAsk: (question?: string) => void;
   hasData: boolean;
+  overview: Overview | null;
+  onSelect: (node: GraphNode) => void;
 }) {
+  const counts = overview?.coverage;
   const suggestions = [
-    "Which advertisers appear in my export?",
-    "What ad-interest categories are listed?",
-    "How many saved posts are in this export?",
+    ...(counts && counts.advertisers > 0
+      ? ["Which advertisers appear in my export?"]
+      : []),
+    ...(counts && counts.ad_categories > 0
+      ? ["What ad-interest categories are listed?"]
+      : []),
+    ...(counts && counts.saved_posts > 0
+      ? ["How many saved posts are in this export?"]
+      : []),
+    ...(counts &&
+    counts.saved_posts > 0 &&
+    (counts.advertisers > 0 || counts.ad_categories > 0)
+      ? ["Do my saved posts overlap with advertiser names or ad categories?"]
+      : []),
   ];
   return (
     <>
       <PageHeading
         eyebrow="QUESTIONS, GROUNDED IN YOUR EXPORT"
         title="Ask OpenTrace."
-        description="Answers use fixed analytics and graph queries. No hosted model reads your export."
+        description="Choose deterministic answers, a local Ollama model, or an opt-in cloud model. Every mode uses approved, read-only Relate evidence."
       />
       <div className="chat-layout">
         <div className="chat-intro">
@@ -1542,6 +1698,73 @@ function AskPage({
             onAsk();
           }}
         >
+          <label className="answer-mode-control">
+            Answer mode
+            <select
+              aria-label="Answer mode"
+              value={mode}
+              onChange={(event) => {
+                const nextMode = event.target.value as
+                  | "deterministic"
+                  | "local"
+                  | "cloud";
+                setMode(nextMode);
+              }}
+            >
+              <option value="deterministic">Deterministic · no model or network</option>
+              <option value="local">Local · Ollama on this device</option>
+              <option value="cloud">Cloud · send selected evidence</option>
+            </select>
+          </label>
+          <p className="mode-status" aria-live="polite">
+            {mode === "deterministic"
+              ? "Ready · no model, cloud account, or network required."
+              : mode === "local"
+                ? `Configured model: ${assistantOptions?.local_model ?? "qwen3.5:9b"}. Ollama must be running on this device.`
+                : cloudApiKey.trim() || assistantOptions?.cloud_configured
+                  ? `OpenAI model: ${assistantOptions?.cloud_model ?? "gpt-4o-mini"}. Your question and bounded evidence are sent only after you submit.`
+                  : "Enter an OpenAI API key below, or configure one in the local backend environment."}
+          </p>
+          {mode === "cloud" && (
+            <>
+              <label className="cloud-key-control">
+                OpenAI API key
+                <input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={500}
+                  aria-label="OpenAI API key"
+                  placeholder={cloudApiKey ? "API key entered" : "sk-…"}
+                  value={cloudApiKey}
+                  onChange={(event) => setCloudApiKey(event.target.value)}
+                />
+                <small>
+                  Use an API key from platform.openai.com. API billing is separate from ChatGPT. Current model: {assistantOptions?.cloud_model ?? "gpt-4o-mini"}.
+                </small>
+              </label>
+              <label className="remember-key-control">
+                <input
+                  type="checkbox"
+                  checked={rememberCloudKey}
+                  onChange={(event) => setRememberCloudKey(event.target.checked)}
+                />
+                Remember on this device
+              </label>
+              {cloudApiKey && (
+                <button
+                  type="button"
+                  className="clear-key-button"
+                  onClick={onClearCloudKey}
+                >
+                  Forget API key
+                </button>
+              )}
+              <p className="cloud-disclosure" role="note">
+                Cloud mode sends your question and bounded records retrieved for that question to the configured OpenAI-compatible provider (OpenAI by default). It does not send the raw export, captions, or URLs. The provider may process data under its API terms. Your key is sent to the local backend and provider for this request. If you choose Remember, it is stored in this browser's local storage and is not encrypted by OpenTrace.
+              </p>
+            </>
+          )}
           <input
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
@@ -1552,6 +1775,7 @@ function AskPage({
           <button
             className="button button-primary"
             type="submit"
+            aria-label="Send question"
             disabled={!question.trim() || busy}
           >
             {busy ? (
@@ -1561,6 +1785,21 @@ function AskPage({
             )}
           </button>
         </form>
+        {askError && (
+          <div className="ask-error" role="alert">
+            <CircleHelp size={15} />
+            <span>{askError}</span>
+          </div>
+        )}
+        {busy && (
+          <p className="ask-progress" role="status">
+            {mode === "deterministic"
+              ? "Building a source-grounded answer from your local records…"
+              : mode === "local"
+                ? "Asking your local model… This can take around 25 seconds."
+                : `Waiting for ${assistantOptions?.cloud_model ?? "the configured cloud model"} (cloud request limit: 30 seconds)…`}
+          </p>
+        )}
         {!hasData && (
           <p className="ask-empty-note">
             Import a supported file before asking a data question.
@@ -1573,25 +1812,59 @@ function AskPage({
                 <Sparkles size={15} />
               </span>
               <b>OpenTrace found</b>
+              {typeof answer.model === "string" && (
+                <span className="answer-model">
+                  {answer.mode === "cloud"
+                    ? "Cloud model"
+                    : answer.mode === "local"
+                      ? "Local model"
+                      : "Deterministic"}{" "}
+                  · {answer.model}
+                </span>
+              )}
+              {typeof answer.provider_latency_ms === "number" && (
+                <span className="answer-model">
+                  Provider {Math.max(0, answer.provider_latency_ms / 1000).toFixed(1)}s
+                </span>
+              )}
               <EvidenceBadge
                 kind={String(answer.evidence_class ?? "unavailable")}
               />
             </div>
             <p className="answer-text">{String(answer.answer ?? "")}</p>
+            {typeof answer.cloud_disclosure === "string" && (
+              <p className="cloud-disclosure" role="note">
+                {answer.cloud_disclosure}
+              </p>
+            )}
             {Array.isArray(answer.evidence) && answer.evidence.length > 0 && (
               <div className="answer-evidence">
                 <span className="eyebrow">SOURCE EVIDENCE</span>
                 {(answer.evidence as Record<string, unknown>[])
-                  .slice(0, 5)
+                  .slice(0, 10)
                   .map((item) => (
-                    <span
-                      className="evidence-chip"
+                    <button
+                      className="evidence-chip evidence-chip-button"
                       key={String(item.record_id)}
+                      onClick={() =>
+                        onSelect({
+                          id: String(item.record_id),
+                          label: String(item.name ?? "Source record"),
+                          kind:
+                            item.kind === "saved_post"
+                              ? "SavedItem"
+                              : item.kind === "ad_category"
+                                ? "AdInterest"
+                                : "Advertiser",
+                          evidence_class: String(item.evidence_class ?? ""),
+                        })
+                      }
                     >
                       <FileCheck2 size={13} />{" "}
+                      {String(item.name ?? item.source_file ?? "source")} ·{" "}
                       {String(item.source_file ?? "source")} ·{" "}
                       {String(item.source_locator ?? "record")}
-                    </span>
+                    </button>
                   ))}
               </div>
             )}
@@ -1605,8 +1878,7 @@ function AskPage({
       <div className="deterministic-note">
         <LockKeyhole size={14} />
         <span>
-          Deterministic mode · fixed, read-only analytics · no API key or
-          external AI service
+          Fixed, read-only Relate retrievals · choose local-only or opt-in cloud answers
         </span>
       </div>
     </>
@@ -1625,7 +1897,7 @@ function PrivacyPage({ overview }: { overview: Overview | null }) {
     ],
     [
       "Hosted AI",
-      "Not configured. Questions use fixed local analytics and read-only graph queries.",
+      "Optional and opt-in. Cloud mode sends the question and bounded retrieved records to the configured provider—not raw exports, captions, or URLs. Review provider terms. Remembered keys are stored in browser local storage without OpenTrace encryption.",
     ],
     [
       "Encryption",
@@ -1650,12 +1922,13 @@ function PrivacyPage({ overview }: { overview: Overview | null }) {
         <div>
           <h2>Designed for local exploration.</h2>
           <p>
-            There is no account login, cloud sync, scraping, or hosted language
-            model in this preview.
+            There is no account login, cloud sync, or scraping. Deterministic
+            and local modes keep inference on-device; cloud answers are
+            optional and disclose the bounded data sent before submission.
           </p>
         </div>
         <span className="local-pill">
-          <span className="status-dot" /> LOCAL ONLY
+          <span className="status-dot" /> LOCAL-FIRST
         </span>
       </div>
       <div className="panel privacy-list">
