@@ -23,7 +23,9 @@ npm run dev
 
 Open the loopback URL printed by Vite (normally `http://127.0.0.1:5173`). The Vite development server proxies `/api` requests to the local backend.
 
-Only import exports the source data. Preview decodes the upload in memory and returns format/coverage counts without writing it. Each request is capped at 16 MiB, accepts one supported filename, rejects duplicate JSON object keys and invalid JSON, and returns fixed reason codes rather than exception text or record values. No uploaded record is sent to a network service or hosted model.
+Only import exports the source data. Preview decodes the upload in memory and returns format/coverage counts without writing it. Each request is capped at 16 MiB, accepts one supported filename, rejects duplicate JSON object keys and invalid JSON, and returns fixed reason codes rather than exception text or record values. Ask OpenTrace defaults to deterministic, template-based responses and fixed application-owned Relate retrievals. Optional local mode sends the question and bounded retrieved evidence to Ollama on loopback. Cloud mode is explicitly user-selected and sends the question plus bounded retrieved evidence to the configured provider; raw exports, captions, and URLs are not sent. Question/prompt contents are not logged or persisted by the application.
+
+Deterministic mode requires no model, cloud credential, or network access. Local mode requires Ollama; defaults are `OPENTRACE_OLLAMA_URL=http://127.0.0.1:11434` and `OPENTRACE_OLLAMA_MODEL=qwen3.5:9b`. Cloud mode accepts an OpenAI API key in the Ask UI for that request, or can use `OPENTRACE_CLOUD_API_KEY` configured in the backend environment. Optional `OPENTRACE_CLOUD_MODEL` and `OPENTRACE_CLOUD_BASE_URL` configure an OpenAI-compatible HTTPS endpoint. A UI-entered key stays in page memory by default; the optional Remember checkbox stores it in browser local storage (not encrypted by OpenTrace), and Forget removes it. The key is sent to the loopback backend only for cloud requests and is never returned by API endpoints. The question UI discloses what is sent before cloud mode is used.
 
 ## Endpoints
 
@@ -35,14 +37,22 @@ Only import exports the source data. Preview decodes the upload in memory and re
 | `GET /api/overview`                               | Graph-backed coverage, platform-reported ad records, saved-post count insight, and limitations.                                  |
 | `GET /api/graph`                                  | Bounded curated graph nodes/edges, including source evidence references.                                                         |
 | `GET /api/evidence/{record_id}`                   | Follow the Relate evidence edge for one canonical record.                                                                        |
-| `POST /api/ask`                                   | Run one of three deterministic intents (advertisers, ad-interest categories, saved-post count); no arbitrary Cypher or LLM call. |
+| `GET /api/assistant-options`                       | List supported modes and report whether cloud credentials are configured, without returning secrets.                             |
+| `POST /api/ask`                                   | Answer using fixed, read-only Relate retrievals and the selected deterministic, local, or cloud response mode.                   |
+
+`POST /api/ask` accepts `{"question":"...","mode":"deterministic"}`; `mode` may be `deterministic`, `local`, or `cloud` and defaults to `deterministic`. Every response gets citations from source records in the application, not model-generated citation text.
 
 ## Current limitations
 
 - API docs are available from FastAPI at `/docs` while the server is running. The browser UI is a local development frontend, not a packaged desktop application.
+- The thematic-overlap tool compares normalized exact words (minimum four characters) in saved-post titles and advertiser/category names. It is a calculated exploration aid, not evidence of targeting, ad delivery, or causation; citations identify the source records used.
 - Upload preview/import handles one loose JSON file per request; ZIP safety, directory discovery, and multipart upload are not implemented.
 - A changed export fingerprint creates new graph record identities. Reimport of the same unchanged input is idempotent, but old records from changed exports are not automatically removed.
 - There is no graph reset/deletion endpoint; do not promise deletion from the UI.
 - The Relate store is local but not encrypted. Protect the device and local app-data directory.
 - The count insight counts records found in the selected export; it is not a complete account history or feed-impression count.
-- The question handler is deterministic intent matching, not an LLM. Unsupported questions return an explicit limitation.
+- The question agent is not a general-purpose autonomous agent. All modes use fixed read-only Relate retrievals and bounded results. Local mode makes one model-selected retrieval round with a 60-second total deadline; deterministic and cloud modes use a deterministic router. Unsupported or unevidenced questions abstain; the application attaches clickable citations only from retrieved graph records.
+- Ollama requests use a 4k context and disable Qwen thinking for responsiveness. The UI identifies the selected model, reports a clear timeout, and lets the user inspect each answer's source record.
+- Cloud requests use a 30-second timeout, bounded retrieved evidence, and an HTTPS endpoint. Provider responses distinguish invalid keys, insufficient quota, rate limits, unavailable models, account-access restrictions, malformed requests, provider errors, and timeouts. A valid API key or account balance does not make every model ID available: `OPENTRACE_CLOUD_MODEL` must name a model enabled for that API account and endpoint. Cloud provider privacy/retention terms are outside OpenTrace's control; use cloud mode only after reviewing them.
+- The local Ollama runtime and model must support Ollama's chat tool-calling protocol. If the installed version is incompatible, update Ollama with its official installer; the application does not update the runtime or download models automatically.
+- Deterministic mode works without Ollama or credentials. Automated tests mock Ollama and hosted responses; a running local model or cloud key is not required for backend or frontend tests.
