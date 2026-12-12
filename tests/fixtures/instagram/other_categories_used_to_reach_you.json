@@ -2,7 +2,12 @@
   "label_values": [
     {
       "label": "Name",
-      "vec": [{ "value": "Home gardening" }, { "value": "Photography" }]
+      "vec": [
+        { "value": "Home gardening" },
+        { "value": "Photography" },
+        { "value": "Travel" },
+        { "value": "Home cooking" }
+      ]
     }
   ],
   "media": []

@@ -4,15 +4,24 @@ from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from typing import Literal
+from pydantic import BaseModel, Field, SecretStr, field_validator
 
 from opentrace.config import Settings
 from opentrace.instagram.adapters import SUPPORTED_FILES
 from opentrace.instagram.input import InputRejected, MAX_SOURCE_BYTES
+from opentrace.instagram.local_agent import CloudConfigMissing, LocalAgentError
 from opentrace.instagram.service import InstagramService
 
 settings = Settings()
-service = InstagramService(settings.relate_store_path or settings.data_dir / "opentrace-relate")
+service = InstagramService(
+    settings.relate_store_path or settings.data_dir / "opentrace-relate",
+    ollama_url=settings.ollama_url,
+    ollama_model=settings.ollama_model,
+    cloud_api_key=settings.cloud_api_key,
+    cloud_model=settings.cloud_model,
+    cloud_base_url=settings.cloud_base_url,
+)
 app = FastAPI(title="OpenTrace local API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
@@ -23,9 +32,20 @@ app.add_middleware(
 
 
 class QuestionRequest(BaseModel):
-    """Bound the local question text; no hosted model receives this value."""
+    """Bound the question and explicitly select its processing mode."""
 
     question: str = Field(min_length=1, max_length=500)
+    mode: Literal["deterministic", "local", "cloud"] = "deterministic"
+    cloud_api_key: SecretStr | None = Field(default=None, repr=False)
+    cloud_model: str | None = Field(default=None, max_length=100)
+
+    @field_validator("question")
+    @classmethod
+    def question_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("question must not be blank")
+        return value
 
 
 @app.get("/api/health")
@@ -94,9 +114,35 @@ async def import_source(request: Request, filename: str) -> dict[str, object]:
 
 
 @app.post("/api/ask")
-def ask(question: QuestionRequest) -> dict[str, object]:
-    """Answer supported deterministic intents using fixed graph queries only."""
-    return service.answer(question.question)
+def ask(request: QuestionRequest) -> dict[str, object]:
+    """Answer from fixed Relate traversals using the explicitly selected mode."""
+    if request.cloud_api_key and len(request.cloud_api_key.get_secret_value()) > 500:
+        raise HTTPException(status_code=422, detail="cloud_api_key_too_long")
+    try:
+        return service.answer(
+            request.question,
+            mode=request.mode,
+            cloud_api_key=(
+                request.cloud_api_key.get_secret_value()
+                if request.mode == "cloud" and request.cloud_api_key
+                else None
+            ),
+            cloud_model=(request.cloud_model.strip() or None if request.cloud_model else None),
+        )
+    except LocalAgentError as error:
+        status = 400 if isinstance(error, CloudConfigMissing) else 503
+        raise HTTPException(status_code=status, detail=str(error)) from error
+
+
+@app.get("/api/assistant-options")
+def assistant_options() -> dict[str, object]:
+    """Expose mode availability without revealing secrets or probing local services."""
+    return {
+        "modes": ["deterministic", "local", "cloud"],
+        "cloud_configured": bool(settings.cloud_api_key),
+        "cloud_model": settings.cloud_model,
+        "local_model": settings.ollama_model,
+    }
 
 
 @app.get("/api/evidence/{record_id}")

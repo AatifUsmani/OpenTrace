@@ -22,19 +22,19 @@ def test_repeated_import_and_reopen_preserve_graph_counts_and_provenance(tmp_pat
     records = records_for("saved_posts.json")
     first_store = RelateStore(path)
 
-    assert first_store.import_records(records) == 2
-    assert first_store.import_records(records) == 2
+    assert first_store.import_records(records) == 4
+    assert first_store.import_records(records) == 4
     assert first_store.summary() == {
         "ad_categories": 0,
         "advertisers": 0,
-        "saved_posts": 2,
-        "source_records": 2,
+        "saved_posts": 4,
+        "source_records": 4,
     }
 
     reopened = RelateStore(path)
     summary = reopened.summary()
-    assert summary["saved_posts"] == 2
-    assert summary["source_records"] == 2
+    assert summary["saved_posts"] == 4
+    assert summary["source_records"] == 4
     evidence = reopened.evidence_for(records[0].record_id)
     assert evidence is not None
     assert evidence["source_file"] == "saved_posts.json"
@@ -53,9 +53,47 @@ def test_graph_traversal_and_calculated_insight_keep_source_references(tmp_path:
     assert any(node["kind"] == "SourceRecord" for node in graph["nodes"])
     assert any(edge["label"] == "SUPPORTED_BY" for edge in graph["edges"])
     assert insight["evidence_class"] == "calculated"
-    assert insight["count"] == 2
-    assert len(insight["evidence"]) == 2
+    assert insight["count"] == 4
+    assert len(insight["evidence"]) == 4
+    assert {item["name"] for item in insight["evidence"]} == {
+        "Balcony gardening for beginners",
+        "A guide to urban gardening",
+        "Street photography at night",
+        "Weekend landscape photography",
+    }
+    assert all(item["occurred_at"] for item in insight["evidence"])
     assert "not all posts viewed" in insight["limitation"]
+
+
+def test_thematic_overlap_results_are_cached_as_defensive_copies(
+    tmp_path: Path, monkeypatch
+) -> None:
+    store = RelateStore(tmp_path / "graph")
+    store.import_records(records_for("saved_posts.json"))
+    store.import_records(records_for("other_categories_used_to_reach_you.json"))
+    store.import_records(records_for("advertisers_using_your_activity_or_information.json"))
+    first = store.thematic_overlaps()
+    first["candidates"].clear()
+
+    monkeypatch.setattr(store, "_connect", lambda: (_ for _ in ()).throw(AssertionError()))
+    second = store.thematic_overlaps()
+
+    assert second["candidates"]
+
+
+def test_thematic_overlap_cache_invalidates_after_new_import(tmp_path: Path) -> None:
+    store = RelateStore(tmp_path / "graph")
+    store.import_records(records_for("saved_posts.json"))
+    assert store.thematic_overlaps()["candidates"] == []
+
+    store.import_records(records_for("other_categories_used_to_reach_you.json"))
+    store.import_records(records_for("advertisers_using_your_activity_or_information.json"))
+
+    overlaps = store.thematic_overlaps()
+    assert overlaps["candidates"]
+    assert "gardening" in {
+        term for candidate in overlaps["candidates"] for term in candidate["shared_terms"]
+    }
 
 
 def test_platform_reported_ad_records_traverse_to_source(tmp_path: Path) -> None:
@@ -65,7 +103,7 @@ def test_platform_reported_ad_records_traverse_to_source(tmp_path: Path) -> None
 
     profile = store.ad_profile()
 
-    assert len(profile) == 4
+    assert len(profile) == 7
     assert {item["kind"] for item in profile} == {"advertiser", "ad_category"}
     assert all(item["evidence_class"] == "platform_reported" for item in profile)
     assert all(

@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default_factory=default_data_dir, validation_alias="OPENTRACE_DATA_DIR")
     sqlite_db_path: Path | None = Field(default=None, validation_alias="OPENTRACE_DB_PATH")
     relate_store_path: Path | None = Field(default=None, validation_alias="OPENTRACE_RELATE_PATH")
+    ollama_url: str = Field(
+        default="http://127.0.0.1:11434", validation_alias="OPENTRACE_OLLAMA_URL"
+    )
+    ollama_model: str = Field(default="qwen3.5:9b", validation_alias="OPENTRACE_OLLAMA_MODEL")
+    cloud_api_key: str | None = Field(default=None, validation_alias="OPENTRACE_CLOUD_API_KEY")
+    cloud_model: str = Field(default="gpt-4o-mini", validation_alias="OPENTRACE_CLOUD_MODEL")
+    cloud_base_url: str = Field(
+        default="https://api.openai.com/v1", validation_alias="OPENTRACE_CLOUD_BASE_URL"
+    )
 
     @model_validator(mode="after")
     def set_default_database_path(self) -> "Settings":

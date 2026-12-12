@@ -49,6 +49,31 @@ def test_default_settings_have_absolute_paths() -> None:
     assert settings.data_dir.is_absolute()
     assert settings.sqlite_db_path.is_absolute()
     assert settings.relate_store_path.is_absolute()
+    assert settings.ollama_url == "http://127.0.0.1:11434"
+    assert settings.ollama_model == "qwen3.5:9b"
+    assert settings.cloud_model == "gpt-4o-mini"
+
+
+def test_local_ollama_url_and_model_can_be_overridden(monkeypatch) -> None:
+    monkeypatch.setenv("OPENTRACE_OLLAMA_URL", "http://127.0.0.1:12000")
+    monkeypatch.setenv("OPENTRACE_OLLAMA_MODEL", "qwen3.5:9b-instruct")
+
+    settings = Settings()
+
+    assert settings.ollama_url == "http://127.0.0.1:12000"
+    assert settings.ollama_model == "qwen3.5:9b-instruct"
+
+
+def test_cloud_provider_configuration_can_be_overridden(monkeypatch) -> None:
+    monkeypatch.setenv("OPENTRACE_CLOUD_API_KEY", "test-key")
+    monkeypatch.setenv("OPENTRACE_CLOUD_MODEL", "compatible-model")
+    monkeypatch.setenv("OPENTRACE_CLOUD_BASE_URL", "https://example.test/v1")
+
+    settings = Settings()
+
+    assert settings.cloud_api_key == "test-key"
+    assert settings.cloud_model == "compatible-model"
+    assert settings.cloud_base_url == "https://example.test/v1"
 
 
 def test_relate_store_path_can_be_overridden_without_creating_it(

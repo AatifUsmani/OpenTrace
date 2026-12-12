@@ -31,10 +31,22 @@ type Coverage = {
 
 type Evidence = {
   record_id: string;
+  name?: string | null;
+  kind?: string;
   occurred_at?: number | null;
   source_file: string;
   source_locator: string;
+  evidence_class?: string;
   payload_digest?: string;
+};
+
+type ThemeRecord = {
+  record_id: string;
+  name: string | null;
+  kind: "saved_post" | "advertiser" | "ad_category";
+  evidence_class: string;
+  source_file: string;
+  source_locator: string;
 };
 
 type Insight = {
@@ -60,6 +72,17 @@ type AdRecord = {
 type Overview = {
   coverage: Coverage;
   ad_profile: AdRecord[];
+  thematic_overlaps: {
+    method: string;
+    limitation: string;
+    candidates: {
+      saved_post: string;
+      ad_record: string;
+      ad_record_kind: "advertiser" | "ad_category";
+      shared_terms: string[];
+    }[];
+    records: ThemeRecord[];
+  };
   insights: Insight[];
   supported_files: string[];
   limitations: string[];
@@ -74,6 +97,11 @@ type GraphNode = {
 
 type GraphEdge = { source: string; target: string; label: string };
 type GraphData = { nodes: GraphNode[]; edges: GraphEdge[] };
+type AssistantOptions = {
+  cloud_configured: boolean;
+  local_model: string;
+  cloud_model: string;
+};
 type Preview = {
   status: string;
   source_file: string;
@@ -124,6 +152,48 @@ function friendlyError(code: string): string {
     empty_file: "Choose a JSON file that contains data.",
     request_failed:
       "The local API didn't complete that request. Is it running?",
+    ollama_unavailable:
+      "The local AI model isn't reachable. Start Ollama and try again; your export stays on this device.",
+    ollama_timeout:
+      "The local model took too long to answer. Try again, or choose a smaller Ollama model in your local settings.",
+    ollama_model_missing:
+      "The configured Ollama model isn't available. Pull the model shown in the local setup instructions, then try again.",
+    ollama_request_failed:
+      "Ollama couldn't complete the local request. Check that the selected model is installed and running.",
+    ollama_invalid_response:
+      "The local model returned an unreadable response. Try again or select a compatible Ollama model.",
+    ollama_response_truncated:
+      "The local model's answer was cut off. Try a shorter question or a model with more available memory.",
+    cloud_config_missing:
+      "Cloud mode needs an OpenAI API key. Enter one in the Cloud panel or choose deterministic/local mode.",
+    cloud_invalid_api_key:
+      "OpenAI rejected this API key. Check that you copied a valid API key from the OpenAI platform account.",
+    cloud_insufficient_quota:
+      "OpenAI reports no usable API quota. Check API billing/credits and usage limits; a ChatGPT subscription is separate.",
+    cloud_rate_limited:
+      "OpenAI rate-limited this request. Wait a moment and retry.",
+    cloud_model_not_found:
+      "OpenAI rejected this model for the request. Check the model ID and your API account settings, or try a different model ID.",
+    cloud_model_access_denied:
+      "OpenAI rejected this model for the request. Check the model ID and your API account settings, or try a different model ID.",
+    cloud_endpoint_not_found:
+      "The configured cloud API endpoint was not found. Check OPENTRACE_CLOUD_BASE_URL.",
+    cloud_invalid_request:
+      "OpenAI rejected the request format for this model. Check the configured model ID or update the provider endpoint.",
+    cloud_provider_error:
+      "OpenAI reported a server error. Retry shortly; your local records are unchanged.",
+    cloud_timeout:
+      "The cloud provider did not respond within 30 seconds. Check your connection or provider status and retry; this is not an Ollama timeout.",
+    cloud_network_error:
+      "OpenTrace couldn't connect to the cloud provider. Check your internet connection and the configured API endpoint.",
+    deterministic_timeout:
+      "The local evidence query took unexpectedly long. Restart the backend and retry; if it persists, the imported graph may need optimization.",
+    cloud_response_too_large:
+      "The cloud provider returned an unexpectedly large response; try again.",
+    cloud_request_failed:
+      "The configured cloud provider couldn't complete the request. Check the model ID, API account access, network connection, and try again.",
+    cloud_invalid_response:
+      "The configured cloud provider returned an unreadable answer.",
   };
   return (
     messages[code] ??
@@ -184,9 +254,10 @@ function GraphView({
         elements,
         layout: {
           name: "breadthfirst",
+          roots: ["#local-user"],
           directed: true,
           padding: 36,
-          spacingFactor: 1.15,
+          spacingFactor: 1.45,
         },
         style: [
           {
@@ -194,16 +265,16 @@ function GraphView({
             style: {
               label: "data(label)",
               "text-wrap": "wrap",
-              "text-max-width": "115px",
-              "font-size": 10,
+              "text-max-width": "135px",
+              "font-size": 11,
               color: "#20322e",
               "text-valign": "bottom",
               "text-margin-y": 8,
               "background-color": "#d8ebe3",
               "border-width": 1,
               "border-color": "#a9cec0",
-              width: 42,
-              height: 42,
+              width: 50,
+              height: 50,
             },
           },
           {
@@ -212,8 +283,8 @@ function GraphView({
               "background-color": "#275c4e",
               "border-color": "#275c4e",
               color: "#fff",
-              width: 54,
-              height: 54,
+              width: 60,
+              height: 60,
             },
           },
           {
@@ -227,6 +298,14 @@ function GraphView({
             },
           },
           {
+            selector: 'node[kind = "AdInterest"]',
+            style: { "background-color": "#dce8f4", "border-color": "#aac1dc" },
+          },
+          {
+            selector: 'node[kind = "Advertiser"]',
+            style: { "background-color": "#f2e3d8", "border-color": "#dfbea9" },
+          },
+          {
             selector: "edge",
             style: {
               width: 1.5,
@@ -234,12 +313,6 @@ function GraphView({
               "target-arrow-color": "#bdd0c8",
               "target-arrow-shape": "triangle",
               "curve-style": "bezier",
-              label: "data(label)",
-              "font-size": 8,
-              color: "#798781",
-              "text-background-color": "#fff",
-              "text-background-opacity": 0.9,
-              "text-background-padding": "2px",
             },
           },
           {
@@ -321,7 +394,31 @@ export default function App() {
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [answer, setAnswer] = useState<Record<string, unknown> | null>(null);
   const [question, setQuestion] = useState("");
+  const [rememberCloudKey, setRememberCloudKey] = useState(() => {
+    try {
+      return localStorage.getItem("opentrace.remember-cloud-key") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [cloudApiKey, setCloudApiKey] = useState(() => {
+    try {
+      if (localStorage.getItem("opentrace.remember-cloud-key") !== "true") {
+        return "";
+      }
+      return localStorage.getItem("opentrace.cloud-api-key") ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [cloudModel, setCloudModel] = useState("");
+  const [answerMode, setAnswerMode] = useState<
+    "deterministic" | "local" | "cloud"
+  >("deterministic");
+  const [assistantOptions, setAssistantOptions] =
+    useState<AssistantOptions | null>(null);
   const [questionBusy, setQuestionBusy] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -349,7 +446,26 @@ export default function App() {
 
   useEffect(() => {
     void refresh(true);
+    void api<AssistantOptions>("/api/assistant-options")
+      .then(setAssistantOptions)
+      .catch(() => setAssistantOptions(null));
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "opentrace.remember-cloud-key",
+        String(rememberCloudKey),
+      );
+      if (rememberCloudKey && cloudApiKey) {
+        localStorage.setItem("opentrace.cloud-api-key", cloudApiKey);
+      } else {
+        localStorage.removeItem("opentrace.cloud-api-key");
+      }
+    } catch {
+      // Storage may be disabled or full; never block local use.
+    }
+  }, [cloudApiKey, rememberCloudKey]);
 
   const chooseFile = (candidate?: File) => {
     setError(null);
@@ -435,20 +551,43 @@ export default function App() {
     setQuestionBusy(true);
     setAnswer(null);
     setError(null);
+    setAskError(null);
     try {
       setAnswer(
         await api<Record<string, unknown>>("/api/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: nextQuestion }),
+          body: JSON.stringify({
+            question: nextQuestion,
+            mode: answerMode,
+            ...(answerMode === "cloud" && cloudApiKey.trim()
+              ? { cloud_api_key: cloudApiKey.trim() }
+              : {}),
+            ...(answerMode === "cloud"
+              ? {
+                  cloud_model:
+                    cloudModel.trim() ||
+                    assistantOptions?.cloud_model ||
+                    "gpt-4o-mini",
+                }
+              : {}),
+          }),
+          signal: AbortSignal.timeout(answerMode === "local" ? 65_000 : 55_000),
         }),
       );
     } catch (reason) {
-      setError(
-        friendlyError(
-          reason instanceof Error ? reason.message : "request_failed",
-        ),
-      );
+      const errorCode =
+        reason instanceof Error &&
+        (reason.name === "TimeoutError" || reason.name === "AbortError")
+          ? answerMode === "cloud"
+            ? "cloud_timeout"
+            : answerMode === "deterministic"
+              ? "deterministic_timeout"
+              : "ollama_timeout"
+          : reason instanceof Error
+            ? reason.message
+            : "request_failed";
+      setAskError(friendlyError(errorCode));
     } finally {
       setQuestionBusy(false);
     }
@@ -497,8 +636,8 @@ export default function App() {
           <div className="privacy-mini">
             <ShieldCheck size={16} />
             <span>
-              <b>Your data stays here</b>
-              <small>Processed on this device</small>
+              <b>Your exports stay here</b>
+              <small>Cloud answers are opt-in</small>
             </span>
           </div>
           <div className="version">OPENTRACE · LOCAL PREVIEW</div>
@@ -512,7 +651,12 @@ export default function App() {
           </div>
           <div className="topbar-actions">
             <span className="local-indicator">
-              <span className="status-dot" /> Local only
+              <span className="status-dot" />
+              {answerMode === "cloud"
+                ? "Cloud opt-in"
+                : answerMode === "local"
+                  ? "Local model"
+                  : "On device"}
             </span>
             <button
               className="icon-button"
@@ -560,12 +704,12 @@ export default function App() {
               {page === "ads" && (
                 <AdsPage
                   records={overview?.ad_profile ?? []}
-                  hasData={hasData}
+                  thematicOverlaps={overview?.thematic_overlaps}
                   onSelect={setNode}
                 />
               )}
               {page === "activity" && (
-                <ActivityPage overview={overview} hasData={hasData} />
+                <ActivityPage overview={overview} onSelect={setNode} />
               )}
               {page === "connections" && (
                 <ConnectionsPage graph={graph} onSelect={setNode} />
@@ -575,9 +719,25 @@ export default function App() {
                   answer={answer}
                   question={question}
                   setQuestion={setQuestion}
+                  mode={answerMode}
+                  setMode={setAnswerMode}
+                  cloudApiKey={cloudApiKey}
+                  setCloudApiKey={setCloudApiKey}
+                  cloudModel={cloudModel}
+                  setCloudModel={setCloudModel}
+                  rememberCloudKey={rememberCloudKey}
+                  setRememberCloudKey={setRememberCloudKey}
+                  onClearCloudKey={() => {
+                    setCloudApiKey("");
+                    setRememberCloudKey(false);
+                  }}
+                  askError={askError}
+                  assistantOptions={assistantOptions}
                   busy={questionBusy}
                   onAsk={ask}
                   hasData={hasData}
+                  overview={overview}
+                  onSelect={setNode}
                 />
               )}
               {page === "privacy" && <PrivacyPage overview={overview} />}
@@ -1034,7 +1194,9 @@ function ImportCard({
       <div className="import-actions">
         <div className="import-safety">
           <ShieldCheck size={15} />
-          <span>Max 16 MiB · stays on this device · no hosted AI</span>
+          <span>
+            Max 16 MiB · uploads stay local · cloud answers are opt-in
+          </span>
         </div>
         <div>
           {preview ? (
@@ -1100,11 +1262,11 @@ function InsightCard({ insight }: { insight: Insight }) {
 
 function AdsPage({
   records,
-  hasData,
+  thematicOverlaps,
   onSelect,
 }: {
   records: AdRecord[];
-  hasData: boolean;
+  thematicOverlaps?: Overview["thematic_overlaps"];
   onSelect: (node: GraphNode) => void;
 }) {
   const advertisers = records.filter((record) => record.kind === "advertiser");
@@ -1123,10 +1285,10 @@ function AdsPage({
           <b>not</b> establish why a specific ad appeared.
         </span>
       </div>
-      {!hasData ? (
+      {records.length === 0 ? (
         <EmptyState
           title="No ad-profile records yet"
-          text="Import one of the supported advertising-information JSON files. The app will show categories separately from advertiser records."
+          text="No supported ad-profile records were found in this import. Add an advertising-information or ad-category JSON file to explore platform-reported entries."
         />
       ) : (
         <div className="ad-columns">
@@ -1145,6 +1307,79 @@ function AdsPage({
             empty="No advertiser records were found in the files you imported."
           />
         </div>
+      )}
+      {thematicOverlaps && thematicOverlaps.candidates.length > 0 && (
+        <section className="panel theme-panel" aria-labelledby="theme-title">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">OPENTRACE CALCULATION</span>
+              <h2 id="theme-title">Words that appear in both places</h2>
+            </div>
+            <EvidenceBadge kind="calculated" />
+          </div>
+          <p className="theme-method">
+            {thematicOverlaps.method} This is a prompt for exploration, not
+            evidence of ad targeting or delivery.
+          </p>
+          <div className="theme-list">
+            {thematicOverlaps.candidates.slice(0, 8).map((candidate, index) => {
+              const byId = new Map(
+                thematicOverlaps.records.map((record) => [
+                  record.record_id,
+                  record,
+                ]),
+              );
+              const saved = byId.get(candidate.saved_post);
+              const match = byId.get(candidate.ad_record);
+              if (!saved || !match) return null;
+              const selectEvidence = (
+                record: (typeof thematicOverlaps.records)[number],
+              ) =>
+                onSelect({
+                  id: record.record_id,
+                  label: record.name ?? "Export record",
+                  kind:
+                    record.kind === "saved_post"
+                      ? "SavedItem"
+                      : record.kind === "ad_category"
+                        ? "AdInterest"
+                        : "Advertiser",
+                  evidence_class: record.evidence_class,
+                });
+              return (
+                <div
+                  className="theme-row"
+                  key={`${candidate.saved_post}-${candidate.ad_record}-${index}`}
+                >
+                  <button
+                    className="theme-record"
+                    onClick={() => selectEvidence(saved)}
+                  >
+                    <small>SAVED POST</small>
+                    <b>{saved.name}</b>
+                  </button>
+                  <span className="theme-terms">
+                    {candidate.shared_terms.map((term) => (
+                      <span key={term}>{term}</span>
+                    ))}
+                  </span>
+                  <button
+                    className="theme-record"
+                    onClick={() => selectEvidence(match)}
+                  >
+                    <small>
+                      {candidate.ad_record_kind === "advertiser"
+                        ? "ADVERTISER ENTRY"
+                        : "AD CATEGORY"}
+                    </small>
+                    <b>{match.name}</b>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p className="theme-caveat">{thematicOverlaps.limitation}</p>
+        </section>
       )}
     </>
   );
@@ -1210,12 +1445,13 @@ function AdRecordList({
 
 function ActivityPage({
   overview,
-  hasData,
+  onSelect,
 }: {
   overview: Overview | null;
-  hasData: boolean;
+  onSelect: (node: GraphNode) => void;
 }) {
   const saved = overview?.coverage.saved_posts ?? 0;
+  const recent = overview?.insights[0]?.evidence ?? [];
   return (
     <>
       <PageHeading
@@ -1223,7 +1459,7 @@ function ActivityPage({
         title="Activity, in context."
         description="A careful count of exported activity records—not a reconstruction of your feed."
       />
-      {hasData ? (
+      {saved > 0 ? (
         <>
           <div className="activity-summary panel">
             <div className="activity-summary-icon">
@@ -1253,6 +1489,56 @@ function ActivityPage({
               </span>
             </div>
           </div>
+          <section
+            className="panel activity-timeline"
+            aria-labelledby="timeline-title"
+          >
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">FROM YOUR EXPORT</span>
+                <h2 id="timeline-title">Saved-post activity</h2>
+              </div>
+              <EvidenceBadge kind="observed_activity" />
+            </div>
+            <div className="timeline-list">
+              {recent.map((item) => (
+                <button
+                  className="timeline-row"
+                  key={item.record_id}
+                  onClick={() =>
+                    onSelect({
+                      id: item.record_id,
+                      label: item.name ?? "Saved post record",
+                      kind: "SavedItem",
+                      evidence_class: "observed_activity",
+                    })
+                  }
+                >
+                  <span className="timeline-marker" />
+                  <span className="timeline-post">
+                    <b>{item.name ?? "Saved post record"}</b>
+                    <small>
+                      {item.source_file} · {item.source_locator}
+                    </small>
+                  </span>
+                  <time>
+                    {item.occurred_at
+                      ? new Intl.DateTimeFormat(undefined, {
+                          dateStyle: "medium",
+                          timeZone: "UTC",
+                        }).format(new Date(item.occurred_at * 1000))
+                      : "Date unavailable"}
+                  </time>
+                  <ArrowRight size={14} />
+                </button>
+              ))}
+            </div>
+            <p className="timeline-note">
+              Dates and titles are shown only when present in the imported
+              records. The list shows up to 20 recent saved records; it is not a
+              history of posts viewed.
+            </p>
+          </section>
         </>
       ) : (
         <EmptyState
@@ -1271,6 +1557,31 @@ function ConnectionsPage({
   graph: GraphData;
   onSelect: (node: GraphNode) => void;
 }) {
+  const [recordFilter, setRecordFilter] = useState("all");
+  const [showSources, setShowSources] = useState(false);
+  const visibleRecordKinds =
+    recordFilter === "saved"
+      ? new Set(["SavedItem"])
+      : recordFilter === "ads"
+        ? new Set(["Advertiser", "AdInterest"])
+        : new Set(["SavedItem", "Advertiser", "AdInterest"]);
+  const visibleNodeIds = new Set(
+    graph.nodes
+      .filter(
+        (node) =>
+          node.kind === "User" ||
+          visibleRecordKinds.has(node.kind) ||
+          (showSources && node.kind === "SourceRecord"),
+      )
+      .map((node) => node.id),
+  );
+  const visibleGraph = {
+    nodes: graph.nodes.filter((node) => visibleNodeIds.has(node.id)),
+    edges: graph.edges.filter(
+      (edge) =>
+        visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target),
+    ),
+  };
   return (
     <>
       <PageHeading
@@ -1279,7 +1590,8 @@ function ConnectionsPage({
         description="A small, curated view connects each imported record to the source location that supports it."
         action={
           <span className="graph-count">
-            {graph.nodes.length} nodes <span>·</span> {graph.edges.length} links
+            {visibleGraph.nodes.length} items <span>·</span>{" "}
+            {visibleGraph.edges.length} links
           </span>
         }
       />
@@ -1287,7 +1599,31 @@ function ConnectionsPage({
         <div className="graph-toolbar">
           <div>
             <h2>Your records & their evidence</h2>
-            <p>Select a node to inspect its type and evidence class.</p>
+            <p>
+              Start with your records. Turn on source locations when you want to
+              inspect provenance.
+            </p>
+          </div>
+          <div className="graph-controls">
+            <label>
+              Show
+              <select
+                value={recordFilter}
+                onChange={(event) => setRecordFilter(event.target.value)}
+              >
+                <option value="all">All records</option>
+                <option value="saved">Saved posts</option>
+                <option value="ads">Ad profile</option>
+              </select>
+            </label>
+            <label className="source-toggle">
+              <input
+                type="checkbox"
+                checked={showSources}
+                onChange={(event) => setShowSources(event.target.checked)}
+              />
+              Show source locations
+            </label>
           </div>
           <div className="graph-legend">
             <span>
@@ -1301,7 +1637,7 @@ function ConnectionsPage({
             </span>
           </div>
         </div>
-        <GraphView graph={graph} onSelect={onSelect} />
+        <GraphView graph={visibleGraph} onSelect={onSelect} />
       </div>
       <div className="graph-note">
         <LockKeyhole size={14} /> The graph is queried from your local Relate
@@ -1315,28 +1651,66 @@ function AskPage({
   answer,
   question,
   setQuestion,
+  mode,
+  setMode,
+  cloudApiKey,
+  setCloudApiKey,
+  cloudModel,
+  setCloudModel,
+  rememberCloudKey,
+  setRememberCloudKey,
+  onClearCloudKey,
+  askError,
+  assistantOptions,
   busy,
   onAsk,
   hasData,
+  overview,
+  onSelect,
 }: {
   answer: Record<string, unknown> | null;
   question: string;
   setQuestion: (value: string) => void;
+  mode: "deterministic" | "local" | "cloud";
+  setMode: (value: "deterministic" | "local" | "cloud") => void;
+  cloudApiKey: string;
+  setCloudApiKey: (value: string) => void;
+  cloudModel: string;
+  setCloudModel: (value: string) => void;
+  rememberCloudKey: boolean;
+  setRememberCloudKey: (value: boolean) => void;
+  onClearCloudKey: () => void;
+  askError: string | null;
+  assistantOptions: AssistantOptions | null;
   busy: boolean;
   onAsk: (question?: string) => void;
   hasData: boolean;
+  overview: Overview | null;
+  onSelect: (node: GraphNode) => void;
 }) {
+  const counts = overview?.coverage;
   const suggestions = [
-    "Which advertisers appear in my export?",
-    "What ad-interest categories are listed?",
-    "How many saved posts are in this export?",
+    ...(counts && counts.advertisers > 0
+      ? ["Which advertisers appear in my export?"]
+      : []),
+    ...(counts && counts.ad_categories > 0
+      ? ["What ad-interest categories are listed?"]
+      : []),
+    ...(counts && counts.saved_posts > 0
+      ? ["How many saved posts are in this export?"]
+      : []),
+    ...(counts &&
+    counts.saved_posts > 0 &&
+    (counts.advertisers > 0 || counts.ad_categories > 0)
+      ? ["Do my saved posts overlap with advertiser names or ad categories?"]
+      : []),
   ];
   return (
     <>
       <PageHeading
         eyebrow="QUESTIONS, GROUNDED IN YOUR EXPORT"
         title="Ask OpenTrace."
-        description="Answers use fixed analytics and graph queries. No hosted model reads your export."
+        description="Choose deterministic answers, a local Ollama model, or an opt-in cloud model. Every mode uses approved, read-only Relate evidence."
       />
       <div className="chat-layout">
         <div className="chat-intro">
@@ -1374,6 +1748,103 @@ function AskPage({
             onAsk();
           }}
         >
+          <label className="answer-mode-control">
+            Answer mode
+            <select
+              aria-label="Answer mode"
+              value={mode}
+              onChange={(event) => {
+                const nextMode = event.target.value as
+                  | "deterministic"
+                  | "local"
+                  | "cloud";
+                setMode(nextMode);
+              }}
+            >
+              <option value="deterministic">
+                Deterministic · no model or network
+              </option>
+              <option value="local">Local · Ollama on this device</option>
+              <option value="cloud">Cloud · send selected evidence</option>
+            </select>
+          </label>
+          <p className="mode-status" aria-live="polite">
+            {mode === "deterministic"
+              ? "Ready · no model, cloud account, or network required."
+              : mode === "local"
+                ? `Configured model: ${assistantOptions?.local_model ?? "qwen3.5:9b"}. Ollama must be running on this device.`
+                : cloudApiKey.trim() || assistantOptions?.cloud_configured
+                  ? `OpenAI model: ${assistantOptions?.cloud_model ?? "gpt-4o-mini"}. Your question and bounded evidence are sent only after you submit.`
+                  : "Enter an OpenAI API key below, or configure one in the local backend environment."}
+          </p>
+          {mode === "cloud" && (
+            <>
+              <label className="cloud-key-control">
+                OpenAI API key
+                <input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={500}
+                  aria-label="OpenAI API key"
+                  placeholder={cloudApiKey ? "API key entered" : "sk-…"}
+                  value={cloudApiKey}
+                  onChange={(event) => setCloudApiKey(event.target.value)}
+                />
+                <small>
+                  Use an API key from platform.openai.com. API billing is
+                  separate from ChatGPT. Current model:{" "}
+                  {assistantOptions?.cloud_model ?? "gpt-4o-mini"}.
+                </small>
+              </label>
+              <label className="cloud-key-control">
+                Model ID
+                <input
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={100}
+                  aria-label="Cloud model ID"
+                  placeholder={assistantOptions?.cloud_model ?? "gpt-4o-mini"}
+                  value={cloudModel}
+                  onChange={(event) => setCloudModel(event.target.value)}
+                />
+                <small>
+                  Defaults to {assistantOptions?.cloud_model ?? "gpt-4o-mini"}.
+                  Enter any model ID you want to try; OpenAI validates it when
+                  you send the request.
+                </small>
+              </label>
+              <label className="remember-key-control">
+                <input
+                  type="checkbox"
+                  checked={rememberCloudKey}
+                  onChange={(event) =>
+                    setRememberCloudKey(event.target.checked)
+                  }
+                />
+                Remember on this device
+              </label>
+              {cloudApiKey && (
+                <button
+                  type="button"
+                  className="clear-key-button"
+                  onClick={onClearCloudKey}
+                >
+                  Forget API key
+                </button>
+              )}
+              <p className="cloud-disclosure" role="note">
+                Cloud mode sends your question and bounded records retrieved for
+                that question to the configured OpenAI-compatible provider
+                (OpenAI by default). It does not send the raw export, captions,
+                or URLs. The provider may process data under its API terms. Your
+                key is sent to the local backend and provider for this request.
+                If you choose Remember, it is stored in this browser's local
+                storage and is not encrypted by OpenTrace.
+              </p>
+            </>
+          )}
           <input
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
@@ -1384,6 +1855,7 @@ function AskPage({
           <button
             className="button button-primary"
             type="submit"
+            aria-label="Send question"
             disabled={!question.trim() || busy}
           >
             {busy ? (
@@ -1393,6 +1865,21 @@ function AskPage({
             )}
           </button>
         </form>
+        {askError && (
+          <div className="ask-error" role="alert">
+            <CircleHelp size={15} />
+            <span>{askError}</span>
+          </div>
+        )}
+        {busy && (
+          <p className="ask-progress" role="status">
+            {mode === "deterministic"
+              ? "Building a source-grounded answer from your local records…"
+              : mode === "local"
+                ? "Asking your local model… This can take around 25 seconds."
+                : `Waiting for ${assistantOptions?.cloud_model ?? "the configured cloud model"} (cloud request limit: 30 seconds)…`}
+          </p>
+        )}
         {!hasData && (
           <p className="ask-empty-note">
             Import a supported file before asking a data question.
@@ -1405,25 +1892,60 @@ function AskPage({
                 <Sparkles size={15} />
               </span>
               <b>OpenTrace found</b>
+              {typeof answer.model === "string" && (
+                <span className="answer-model">
+                  {answer.mode === "cloud"
+                    ? "Cloud model"
+                    : answer.mode === "local"
+                      ? "Local model"
+                      : "Deterministic"}{" "}
+                  · {answer.model}
+                </span>
+              )}
+              {typeof answer.provider_latency_ms === "number" && (
+                <span className="answer-model">
+                  Provider{" "}
+                  {Math.max(0, answer.provider_latency_ms / 1000).toFixed(1)}s
+                </span>
+              )}
               <EvidenceBadge
                 kind={String(answer.evidence_class ?? "unavailable")}
               />
             </div>
             <p className="answer-text">{String(answer.answer ?? "")}</p>
+            {typeof answer.cloud_disclosure === "string" && (
+              <p className="cloud-disclosure" role="note">
+                {answer.cloud_disclosure}
+              </p>
+            )}
             {Array.isArray(answer.evidence) && answer.evidence.length > 0 && (
               <div className="answer-evidence">
                 <span className="eyebrow">SOURCE EVIDENCE</span>
                 {(answer.evidence as Record<string, unknown>[])
-                  .slice(0, 5)
+                  .slice(0, 10)
                   .map((item) => (
-                    <span
-                      className="evidence-chip"
+                    <button
+                      className="evidence-chip evidence-chip-button"
                       key={String(item.record_id)}
+                      onClick={() =>
+                        onSelect({
+                          id: String(item.record_id),
+                          label: String(item.name ?? "Source record"),
+                          kind:
+                            item.kind === "saved_post"
+                              ? "SavedItem"
+                              : item.kind === "ad_category"
+                                ? "AdInterest"
+                                : "Advertiser",
+                          evidence_class: String(item.evidence_class ?? ""),
+                        })
+                      }
                     >
                       <FileCheck2 size={13} />{" "}
+                      {String(item.name ?? item.source_file ?? "source")} ·{" "}
                       {String(item.source_file ?? "source")} ·{" "}
                       {String(item.source_locator ?? "record")}
-                    </span>
+                    </button>
                   ))}
               </div>
             )}
@@ -1437,8 +1959,8 @@ function AskPage({
       <div className="deterministic-note">
         <LockKeyhole size={14} />
         <span>
-          Deterministic mode · fixed, read-only analytics · no API key or
-          external AI service
+          Fixed, read-only Relate retrievals · choose local-only or opt-in cloud
+          answers
         </span>
       </div>
     </>
@@ -1457,7 +1979,7 @@ function PrivacyPage({ overview }: { overview: Overview | null }) {
     ],
     [
       "Hosted AI",
-      "Not configured. Questions use fixed local analytics and read-only graph queries.",
+      "Optional and opt-in. Cloud mode sends the question and bounded retrieved records to the configured provider—not raw exports, captions, or URLs. Review provider terms. Remembered keys are stored in browser local storage without OpenTrace encryption.",
     ],
     [
       "Encryption",
@@ -1482,12 +2004,13 @@ function PrivacyPage({ overview }: { overview: Overview | null }) {
         <div>
           <h2>Designed for local exploration.</h2>
           <p>
-            There is no account login, cloud sync, scraping, or hosted language
-            model in this preview.
+            There is no account login, cloud sync, or scraping. Deterministic
+            and local modes keep inference on-device; cloud answers are optional
+            and disclose the bounded data sent before submission.
           </p>
         </div>
         <span className="local-pill">
-          <span className="status-dot" /> LOCAL ONLY
+          <span className="status-dot" /> LOCAL-FIRST
         </span>
       </div>
       <div className="panel privacy-list">
