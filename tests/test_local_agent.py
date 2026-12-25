@@ -12,15 +12,28 @@ from opentrace.instagram.local_agent import (
     CloudConfigMissing,
     CloudRequestFailed,
     InvalidModelResponse,
-    MAX_TOOL_RESULT_CHARS,
     OllamaClient,
     OllamaUnavailable,
     RelateResearchAgent,
     _cloud_http_error_code,
 )
 from opentrace.instagram.relate_store import RelateStore
+from opentrace.instagram.synthetic_demo import synthetic_demo_records
 
 FIXTURES = Path(__file__).parent / "fixtures" / "instagram"
+
+
+def test_synthetic_demo_has_242_records_with_unique_source_locators() -> None:
+    records = synthetic_demo_records()
+    locators_by_file: dict[str, list[str]] = {}
+
+    for record in records:
+        locators_by_file.setdefault(str(record["source_file"]), []).append(
+            str(record["source_locator"])
+        )
+
+    assert len(records) == 242
+    assert all(len(locators) == len(set(locators)) for locators in locators_by_file.values())
 
 
 def test_deterministic_mode_answers_with_relational_citations_without_chat(
@@ -158,16 +171,12 @@ def test_local_agent_uses_approved_relate_tool_and_cites_retrieved_records(
     store = RelateStore(tmp_path / "graph")
     import_fixture(store, "advertisers_using_your_activity_or_information.json")
     calls: list[list[dict[str, object]]] = []
-    tool_responses: list[dict[str, object]] = []
+    retrieved: list[dict[str, object]] = []
 
     def chat(messages, tools):
         calls.append(tools)
-        tool_responses.extend(message for message in messages if message.get("role") == "tool")
-        if not any(message.get("role") == "tool" for message in messages):
-            return {
-                "content": "",
-                "tool_calls": [{"function": {"name": "get_advertisers", "arguments": {}}}],
-            }
+        payload = json.loads(messages[-1]["content"])
+        retrieved.append(json.loads(payload["retrieved_evidence"]))
         return {"content": "The imported export lists three advertiser records."}
 
     answer = RelateResearchAgent(store, chat=chat, model_name="test-model").answer(
@@ -180,22 +189,18 @@ def test_local_agent_uses_approved_relate_tool_and_cites_retrieved_records(
     assert {item["source_file"] for item in answer["evidence"]} == {
         "advertisers_using_your_activity_or_information.json"
     }
-    assert len(calls) == 2
-    assert calls[0][0]["function"]["name"] == "get_advertisers"
-    assert calls[1] == []
-    assert {tool["function"]["name"] for tool in calls[0]} == {
-        "get_advertisers",
-        "get_ad_categories",
-        "get_saved_post_summary",
-        "get_thematic_overlaps",
-    }
+    assert len(calls) == 1
+    assert calls == [[]]
+    assert retrieved[0]["records"]
     assert answer["evidence"][0]["record_id"]
-    assert tool_responses[0]["tool_name"] == "get_advertisers"
+    assert all(
+        record["source_file"] == "advertisers_using_your_activity_or_information.json"
+        for record in retrieved[0]["records"]
+    )
 
 
-def test_local_agent_can_explain_synthetic_theme_overlap_with_both_sources(
-    tmp_path: Path,
-) -> None:
+@pytest.mark.parametrize("mode", ["deterministic", "local", "cloud"])
+def test_ask_rejects_literal_name_overlap_as_evidence(tmp_path: Path, mode: str) -> None:
     store = RelateStore(tmp_path / "graph")
     for filename in (
         "advertisers_using_your_activity_or_information.json",
@@ -204,89 +209,194 @@ def test_local_agent_can_explain_synthetic_theme_overlap_with_both_sources(
     ):
         import_fixture(store, filename)
 
-    tool_results: list[dict[str, object]] = []
+    def forbidden_chat(_messages, _tools):
+        raise AssertionError("literal name overlaps must never be passed to a model")
 
-    def chat(messages, _tools):
-        tool_messages = [message for message in messages if message.get("role") == "tool"]
-        if not tool_messages:
-            return {
-                "content": "",
-                "tool_calls": [{"function": {"name": "get_thematic_overlaps", "arguments": {}}}],
-            }
-        tool_results.append(json.loads(tool_messages[-1]["content"]))
-        return {
-            "content": (
-                "There is a possible gardening theme in these synthetic records, but this exact "
-                "word overlap does not establish a targeting or causal link."
-            )
-        }
-
-    answer = RelateResearchAgent(store, chat=chat).answer(
-        "Do my saved posts overlap with advertiser names or ad categories?"
-    )
-
-    assert answer["status"] == "answered"
-    assert answer["evidence_class"] == "calculated"
-    assert "does not show" in answer["limitation"]
-    result = tool_results[0]
-    assert any("gardening" in item["shared_terms"] for item in result["candidates"])
-    assert "does not show" in result["limitation"]
-    assert {item["source_file"] for item in answer["evidence"]} == {
-        "saved_posts.json",
-        "advertisers_using_your_activity_or_information.json",
-        "other_categories_used_to_reach_you.json",
-    }
-    assert {item["source_file"] for item in result["records"]} == {
-        "saved_posts.json",
-        "advertisers_using_your_activity_or_information.json",
-        "other_categories_used_to_reach_you.json",
-    }
-
-
-def test_local_agent_abstains_when_thematic_tool_finds_no_overlaps(tmp_path: Path) -> None:
-    store = RelateStore(tmp_path / "graph")
-    import_fixture(store, "saved_posts.json")
-
-    def chat(messages, _tools):
-        if not any(message.get("role") == "tool" for message in messages):
-            return {
-                "content": "",
-                "tool_calls": [{"function": {"name": "get_thematic_overlaps", "arguments": {}}}],
-            }
-        return {"content": "There is definitely a link."}
-
-    answer = RelateResearchAgent(store, chat=chat).answer(
-        "Do my saved posts overlap with advertisers?"
+    answer = RelateResearchAgent(store, chat=forbidden_chat).answer(
+        "Do my saved posts overlap with advertiser names or ad categories?", mode=mode
     )
 
     assert answer["status"] == "abstained"
     assert answer["evidence"] == []
+    assert answer["mode"] == mode
+    assert "does not use literal shared words" in answer["answer"]
+    assert answer["evidence"] == []
 
 
-def test_thematic_tool_output_bound_keeps_only_cited_candidates() -> None:
-    records = [
-        {"record_id": f"record-{index}", "name": "invented " + "detail " * 100}
-        for index in range(110)
-    ]
-    candidates = [
-        {
-            "saved_post": f"record-{index}",
-            "ad_record": f"record-{index + 1}",
-            "shared_terms": ["invented"],
+def test_ai_connection_suggestions_are_bounded_cited_and_reviewable(tmp_path: Path) -> None:
+    store = RelateStore(tmp_path / "graph")
+    store.import_synthetic_records(synthetic_demo_records())
+    captured: list[dict[str, object]] = []
+    suggested_pair: tuple[str, str] = ("", "")
+
+    def fake_chat(messages, tools):
+        nonlocal suggested_pair
+        assert tools == []
+        prompt = json.loads(messages[1]["content"])
+        captured.extend(prompt["records"])
+        activity_records = [item for item in captured if item["side"] == "activity"]
+        profile_records = [item for item in captured if item["side"] == "profile"]
+        existing_pairs = {
+            (item["activity"]["record_id"], item["profile"]["record_id"])
+            for item in store.calculated_connections()
         }
-        for index in range(109)
-    ]
+        suggested_pair = next(
+            (activity["record_id"], profile["record_id"])
+            for activity in activity_records
+            for profile in profile_records
+            if (activity["record_id"], profile["record_id"]) not in existing_pairs
+        )
+        return {
+            "content": json.dumps(
+                {
+                    "suggestions": [
+                        {
+                            "activity_id": suggested_pair[0],
+                            "profile_id": suggested_pair[1],
+                            "theme": "cycling",
+                            "explanation": (
+                                "Both records mention cycling-related wording; this is a "
+                                "possible thematic association only."
+                            ),
+                            "confidence": 0.62,
+                        },
+                        {
+                            "activity_id": "made-up-record",
+                            "profile_id": suggested_pair[1],
+                            "theme": "fabricated",
+                            "explanation": "Unsupported record IDs must be discarded.",
+                            "confidence": 0.99,
+                        },
+                        {
+                            "activity_id": suggested_pair[0],
+                            "profile_id": suggested_pair[1],
+                            "theme": "gardening",
+                            "explanation": "This saved item caused the gardening ad category.",
+                            "confidence": 0.98,
+                        },
+                    ]
+                }
+            )
+        }
 
-    bounded = RelateResearchAgent._bounded_tool_result(
-        {"evidence_class": "calculated", "records": records, "candidates": candidates}
+    agent = RelateResearchAgent(store, chat=fake_chat, model_name="test-model")
+    result = agent.suggest_connections()
+
+    assert 0 < len(captured) <= 40
+    assert len(result["ai_suggested"]) == 1
+    suggestion = result["ai_suggested"][0]
+    assert suggestion["method"] == "bounded_graph_llm_v1"
+    assert suggestion["evidence_ids"] == list(suggested_pair)
+    assert suggestion["source_file"].endswith(".json")
+    assert suggestion["target_file"] in {"ad-categories.json", "advertisers.json"}
+    assert store.review_ai_suggestion(str(suggestion["id"]), "accepted")
+    assert store.ai_suggestions()[0]["review_status"] == "accepted"
+
+
+def test_ai_suggestions_use_the_extended_client_timeout_and_compact_json(tmp_path: Path) -> None:
+    store = RelateStore(tmp_path / "suggestion-timeout")
+    store.import_synthetic_records(synthetic_demo_records())
+    captured: dict[str, object] = {}
+
+    class CapturingClient:
+        timeout = 45
+        model = "test-model"
+
+        def chat(self, messages, tools, *, timeout=None, num_predict=300, json_format=False):
+            captured.update(
+                timeout=timeout,
+                num_predict=num_predict,
+                json_format=json_format,
+                tools=tools,
+                prompt=messages[1]["content"],
+                system=messages[0]["content"],
+            )
+            return {"content": '{"suggestions":[]}'}
+
+    result = RelateResearchAgent(store, client=CapturingClient()).suggest_connections()
+
+    assert result["ai_suggested"] == []
+    assert 179.9 < captured["timeout"] <= 180
+    assert captured["num_predict"] == 1024
+    assert captured["json_format"] is True
+    assert captured["tools"] == []
+    prompt = json.loads(captured["prompt"])
+    assert len(prompt["records"]) <= 8
+    assert "at most 3" in captured["system"]
+
+
+def test_ai_suggestions_retry_truncation_with_smaller_context(tmp_path: Path) -> None:
+    store = RelateStore(tmp_path / "suggestion-retry")
+    store.import_synthetic_records(synthetic_demo_records())
+    requests: list[tuple[int, int]] = []
+
+    class TruncatesOnceClient:
+        timeout = 45
+        model = "test-model"
+
+        def chat(self, messages, _tools, *, timeout=None, num_predict=300, json_format=False):
+            records = json.loads(messages[1]["content"])["records"]
+            requests.append((len(records), num_predict))
+            if len(requests) == 1:
+                raise InvalidModelResponse("ollama_response_truncated")
+            return {"content": '{"suggestions":[]}'}
+
+    result = RelateResearchAgent(store, client=TruncatesOnceClient()).suggest_connections()
+
+    assert requests == [(8, 1024), (4, 512)]
+    assert result["ai_suggested"] == []
+    assert "suggestion_warning" not in result
+
+
+def test_ai_suggestions_report_repeated_truncation_without_http_failure(tmp_path: Path) -> None:
+    store = RelateStore(tmp_path / "suggestion-repeated-truncation")
+    store.import_synthetic_records(synthetic_demo_records())
+    calls = 0
+
+    class AlwaysTruncatesClient:
+        timeout = 45
+        model = "test-model"
+
+        def chat(self, _messages, _tools, *, timeout=None, num_predict=300, json_format=False):
+            nonlocal calls
+            calls += 1
+            raise InvalidModelResponse("ollama_response_truncated")
+
+    result = RelateResearchAgent(store, client=AlwaysTruncatesClient()).suggest_connections()
+
+    assert calls == 2
+    assert result["ai_suggested"] == []
+    assert "cut off its suggestion twice" in result["suggestion_warning"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Which themes connect my activity to the demo ad profile?",
+        "What activity appears across platforms, and when?",
+        "How many saved posts are in this graph?",
+    ],
+)
+def test_ask_local_retrieves_demo_evidence_for_suggested_questions(
+    tmp_path: Path, question: str
+) -> None:
+    store = RelateStore(tmp_path / "ask-demo")
+    store.import_synthetic_records(synthetic_demo_records())
+
+    def fake_chat(messages, tools):
+        assert tools == []
+        payload = json.loads(messages[1]["content"])
+        evidence = json.loads(payload["retrieved_evidence"])
+        assert evidence["records"]
+        return {"content": "The retrieved synthetic records support this bounded answer."}
+
+    answer = RelateResearchAgent(store, chat=fake_chat, model_name="test-model").answer(
+        question, mode="local"
     )
 
-    assert len(json.dumps(bounded, separators=(",", ":"))) <= MAX_TOOL_RESULT_CHARS
-    record_ids = {record["record_id"] for record in bounded["records"]}
-    assert all(
-        candidate["saved_post"] in record_ids and candidate["ad_record"] in record_ids
-        for candidate in bounded["candidates"]
-    )
+    assert answer["status"] == "answered"
+    assert answer["evidence"]
+    assert answer["mode"] == "local"
 
 
 def test_local_agent_abstains_when_selected_tool_finds_no_evidence(tmp_path: Path) -> None:

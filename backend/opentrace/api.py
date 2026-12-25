@@ -48,6 +48,10 @@ class QuestionRequest(BaseModel):
         return value
 
 
+class ConnectionReviewRequest(BaseModel):
+    status: Literal["accepted", "dismissed"]
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
     """Report that the local API process is responsive without touching the store."""
@@ -64,6 +68,38 @@ def overview() -> dict[str, object]:
 def graph() -> dict[str, list[dict[str, object]]]:
     """Return a small local graph for interactive evidence exploration."""
     return service.graph()
+
+
+@app.post("/api/demo/load")
+def load_demo() -> dict[str, object]:
+    """Import the built-in fictional cross-platform bundle into the current graph."""
+    return service.load_synthetic_demo()
+
+
+@app.get("/api/connections")
+def connections() -> dict[str, object]:
+    """Return calculated and reviewed AI-suggested source-backed connections."""
+    return service.connections()
+
+
+@app.post("/api/connections/suggest")
+def suggest_connections() -> dict[str, object]:
+    """Run one bounded local model pass over a curated graph record slice."""
+    try:
+        return service.suggest_connections()
+    except LocalAgentError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+@app.post("/api/connections/{suggestion_id}/review")
+def review_connection(suggestion_id: str, request: ConnectionReviewRequest) -> dict[str, object]:
+    """Record a user's acceptance or dismissal without modifying source records."""
+    if len(suggestion_id) > 80:
+        raise HTTPException(status_code=422, detail="invalid_suggestion_id")
+    found = service.review_connection(suggestion_id, request.status)
+    if not found:
+        raise HTTPException(status_code=404, detail="suggestion_not_found")
+    return {"status": request.status, "suggestion_id": suggestion_id}
 
 
 async def _read_upload(request: Request, filename: str) -> bytes:

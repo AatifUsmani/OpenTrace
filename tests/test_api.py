@@ -1,5 +1,6 @@
 """Local API tests use invented fixture data and a temporary Relate store."""
 
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -38,6 +39,96 @@ def test_preview_import_overview_graph_and_evidence_are_local_and_connected(
     assert any(edge["label"] == "SUPPORTED_BY" for edge in graph["edges"])
     assert evidence.status_code == 200
     assert evidence.json()["source_file"] == "saved_posts.json"
+
+
+def test_synthetic_bundle_loads_into_same_graph_and_exposes_cited_connections(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(api, "service", InstagramService(tmp_path / "local-store"))
+    client = TestClient(api.app)
+
+    loaded = client.post("/api/demo/load")
+    repeated = client.post("/api/demo/load")
+    overview = client.get("/api/overview").json()
+    graph = client.get("/api/graph").json()
+    connections = client.get("/api/connections").json()
+
+    assert loaded.status_code == 200
+    assert loaded.json()["synthetic_only"] is True
+    assert overview["synthetic_demo"] == {
+        "loaded": True,
+        "record_count": 242,
+        "synthetic_only": True,
+    }
+    assert repeated.json()["synthetic_records"] == 242
+    assert any(node["kind"] == "DemoRecord" for node in graph["nodes"])
+    assert any(edge.get("origin") == "calculated" for edge in graph["edges"])
+    assert {item["origin"] for item in connections["calculated"]} == {"calculated"}
+    gardening = next(
+        item for item in connections["calculated"] if item["theme"] == "home gardening"
+    )
+    assert gardening["activity"]["source_file"] == "saved_posts.json"
+    assert gardening["profile"]["source_file"] == "ad-categories.json"
+    assert gardening["evidence_ids"] == [
+        gardening["activity"]["record_id"],
+        gardening["profile"]["record_id"],
+    ]
+    evidence = client.get(f"/api/evidence/{gardening['activity']['record_id']}")
+    assert evidence.status_code == 200
+    assert evidence.json()["source_locator"] == gardening["activity"]["source_locator"]
+
+
+def test_connection_api_persists_local_ai_suggestions_and_feedback(
+    tmp_path: Path, monkeypatch
+) -> None:
+    service = InstagramService(tmp_path / "local-store")
+    service.load_synthetic_demo()
+    suggested_pair: tuple[str, str] = ("", "")
+
+    def fake_chat(messages, _tools):
+        nonlocal suggested_pair
+        prompt = json.loads(messages[1]["content"])
+        activity_records = [item for item in prompt["records"] if item["side"] == "activity"]
+        profile_records = [item for item in prompt["records"] if item["side"] == "profile"]
+        existing_pairs = {
+            (item["activity"]["record_id"], item["profile"]["record_id"])
+            for item in service.store.calculated_connections()
+        }
+        suggested_pair = next(
+            (activity["record_id"], profile["record_id"])
+            for activity in activity_records
+            for profile in profile_records
+            if (activity["record_id"], profile["record_id"]) not in existing_pairs
+        )
+        return {
+            "content": (
+                '{"suggestions":[{"activity_id":"'
+                + suggested_pair[0]
+                + '","profile_id":"'
+                + suggested_pair[1]
+                + '","theme":"possible overlap",'
+                '"explanation":"Both records use cycling-related wording; '
+                'this is a tentative association.",'
+                '"confidence":0.61}]}'
+            )
+        }
+
+    service.agent = RelateResearchAgent(service.store, chat=fake_chat, model_name="test-model")
+    monkeypatch.setattr(api, "service", service)
+    client = TestClient(api.app)
+
+    suggested = client.post("/api/connections/suggest")
+    item = suggested.json()["ai_suggested"][0]
+    reviewed = client.post(f"/api/connections/{item['id']}/review", json={"status": "dismissed"})
+
+    assert suggested.status_code == 200
+    assert item["method"] == "bounded_graph_llm_v1"
+    assert item["evidence_ids"] == list(suggested_pair)
+    assert reviewed.status_code == 200
+    assert client.get("/api/connections").json()["ai_suggested"][0]["review_status"] == "dismissed"
+    assert any(
+        edge.get("origin") == "ai_suggested" for edge in client.get("/api/graph").json()["edges"]
+    )
 
 
 def test_local_agent_selects_tools_for_platform_reported_ad_records(
