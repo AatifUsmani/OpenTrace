@@ -65,37 +65,6 @@ def test_graph_traversal_and_calculated_insight_keep_source_references(tmp_path:
     assert "not all posts viewed" in insight["limitation"]
 
 
-def test_thematic_overlap_results_are_cached_as_defensive_copies(
-    tmp_path: Path, monkeypatch
-) -> None:
-    store = RelateStore(tmp_path / "graph")
-    store.import_records(records_for("saved_posts.json"))
-    store.import_records(records_for("other_categories_used_to_reach_you.json"))
-    store.import_records(records_for("advertisers_using_your_activity_or_information.json"))
-    first = store.thematic_overlaps()
-    first["candidates"].clear()
-
-    monkeypatch.setattr(store, "_connect", lambda: (_ for _ in ()).throw(AssertionError()))
-    second = store.thematic_overlaps()
-
-    assert second["candidates"]
-
-
-def test_thematic_overlap_cache_invalidates_after_new_import(tmp_path: Path) -> None:
-    store = RelateStore(tmp_path / "graph")
-    store.import_records(records_for("saved_posts.json"))
-    assert store.thematic_overlaps()["candidates"] == []
-
-    store.import_records(records_for("other_categories_used_to_reach_you.json"))
-    store.import_records(records_for("advertisers_using_your_activity_or_information.json"))
-
-    overlaps = store.thematic_overlaps()
-    assert overlaps["candidates"]
-    assert "gardening" in {
-        term for candidate in overlaps["candidates"] for term in candidate["shared_terms"]
-    }
-
-
 def test_platform_reported_ad_records_traverse_to_source(tmp_path: Path) -> None:
     store = RelateStore(tmp_path / "graph")
     store.import_records(records_for("advertisers_using_your_activity_or_information.json"))

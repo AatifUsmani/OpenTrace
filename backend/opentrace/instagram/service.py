@@ -10,6 +10,7 @@ from opentrace.instagram.input import InputRejected, decode_json
 from opentrace.instagram.local_agent import RelateResearchAgent
 from opentrace.instagram.models import ParseResult
 from opentrace.instagram.relate_store import RelateStore
+from opentrace.instagram.synthetic_demo import synthetic_demo_records
 
 
 class InstagramService:
@@ -102,10 +103,11 @@ class InstagramService:
 
     def overview(self) -> dict[str, Any]:
         """Return graph-backed coverage and one deterministic evidence-backed insight."""
+        synthetic_count = self.store.synthetic_record_count()
         return {
             "coverage": self.store.summary(),
             "ad_profile": self.store.ad_profile(),
-            "thematic_overlaps": self.store.thematic_overlaps(),
+            "synthetic_activity": self.store.synthetic_activity(),
             "insights": self.store.insights(),
             "supported_files": [
                 "advertisers_using_your_activity_or_information.json",
@@ -117,7 +119,40 @@ class InstagramService:
                 "Saved posts do not represent all posts viewed or feed impressions.",
                 "Ad records do not establish why a specific ad was shown.",
             ],
+            "synthetic_demo": {
+                "loaded": synthetic_count > 0,
+                "record_count": synthetic_count,
+                "synthetic_only": True,
+            },
         }
+
+    def load_synthetic_demo(self) -> dict[str, object]:
+        """Load the built-in fictional multi-platform records into this same graph."""
+        records = synthetic_demo_records()
+        written = self.store.import_synthetic_records(records)
+        return {
+            "status": "loaded",
+            "synthetic_only": True,
+            "records_processed": written,
+            "synthetic_records": self.store.synthetic_record_count(),
+            "coverage": self.store.summary(),
+        }
+
+    def connections(self) -> dict[str, object]:
+        return {
+            "calculated": self.store.calculated_connections(),
+            "ai_suggested": self.store.ai_suggestions(),
+            "limitation": (
+                "Connections are exploratory and do not establish that activity caused a profile "
+                "entry or explain ad delivery."
+            ),
+        }
+
+    def suggest_connections(self) -> dict[str, object]:
+        return self.agent.suggest_connections()
+
+    def review_connection(self, suggestion_id: str, status: str) -> bool:
+        return self.store.review_ai_suggestion(suggestion_id, status)
 
     def evidence(self, record_id: str) -> dict[str, object] | None:
         """Retrieve a source locator through the persisted graph relationship."""
