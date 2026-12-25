@@ -27,6 +27,7 @@ type Coverage = {
   advertisers: number;
   saved_posts: number;
   source_records: number;
+  synthetic_records?: number;
 };
 
 type Evidence = {
@@ -40,15 +41,6 @@ type Evidence = {
   payload_digest?: string;
 };
 
-type ThemeRecord = {
-  record_id: string;
-  name: string | null;
-  kind: "saved_post" | "advertiser" | "ad_category";
-  evidence_class: string;
-  source_file: string;
-  source_locator: string;
-};
-
 type Insight = {
   id: string;
   title: string;
@@ -57,6 +49,7 @@ type Insight = {
   method: string;
   evidence: Evidence[];
   limitation: string;
+  suggestion_warning?: string;
 };
 
 type AdRecord = {
@@ -67,25 +60,70 @@ type AdRecord = {
   evidence_class: string;
   source_file: string;
   source_locator: string;
+  synthetic?: boolean;
 };
 
 type Overview = {
   coverage: Coverage;
   ad_profile: AdRecord[];
-  thematic_overlaps: {
-    method: string;
-    limitation: string;
-    candidates: {
-      saved_post: string;
-      ad_record: string;
-      ad_record_kind: "advertiser" | "ad_category";
-      shared_terms: string[];
-    }[];
-    records: ThemeRecord[];
-  };
   insights: Insight[];
   supported_files: string[];
   limitations: string[];
+  synthetic_demo?: {
+    loaded: boolean;
+    record_count: number;
+    synthetic_only: boolean;
+  };
+  synthetic_activity?: ConnectionRecord[];
+};
+
+type ConnectionRecord = {
+  record_id: string;
+  name: string;
+  kind: string;
+  platform: string;
+  occurred_at?: string | number | null;
+  evidence_class: string;
+  source_file: string;
+  source_locator: string;
+};
+
+type Connection = {
+  id: string;
+  origin: "calculated" | "ai_suggested";
+  method: string;
+  theme?: string;
+  confidence: string | number;
+  explanation: string;
+  activity: ConnectionRecord;
+  profile: ConnectionRecord;
+  evidence_ids: string[];
+  review_status: string;
+};
+
+type ConnectionsData = {
+  calculated: Connection[];
+  ai_suggested: (Connection & {
+    source_id: string;
+    source_name: string;
+    model?: string;
+    source_kind?: string;
+    source_platform?: string;
+    source_date?: string | number | null;
+    source_evidence?: string;
+    source_file?: string;
+    source_locator?: string;
+    target_id: string;
+    target_name: string;
+    target_kind?: string;
+    target_platform?: string;
+    target_date?: string | number | null;
+    target_evidence?: string;
+    target_file?: string;
+    target_locator?: string;
+  })[];
+  limitation: string;
+  suggestion_warning?: string;
 };
 
 type GraphNode = {
@@ -95,7 +133,15 @@ type GraphNode = {
   evidence_class?: string;
 };
 
-type GraphEdge = { source: string; target: string; label: string };
+type GraphEdge = {
+  source: string;
+  target: string;
+  label: string;
+  origin?: "explicit" | "calculated" | "ai_suggested";
+  method?: string;
+  confidence?: string | number;
+  review_status?: string;
+};
 type GraphData = { nodes: GraphNode[]; edges: GraphEdge[] };
 type AssistantOptions = {
   cloud_configured: boolean;
@@ -138,6 +184,16 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(body.detail ?? "request_failed");
   }
   return (await response.json()) as T;
+}
+
+function normalizeConnections(
+  value: Partial<ConnectionsData> | null | undefined,
+): ConnectionsData {
+  return {
+    calculated: Array.isArray(value?.calculated) ? value.calculated : [],
+    ai_suggested: Array.isArray(value?.ai_suggested) ? value.ai_suggested : [],
+    limitation: typeof value?.limitation === "string" ? value.limitation : "",
+  };
 }
 
 function friendlyError(code: string): string {
@@ -204,12 +260,28 @@ function friendlyError(code: string): string {
 function EvidenceBadge({ kind }: { kind: string }) {
   const label =
     kind === "platform_reported"
-      ? "Instagram export"
+      ? "Platform-reported"
       : kind === "observed_activity"
         ? "Recorded activity"
-        : kind === "calculated"
-          ? "Calculated"
-          : kind;
+        : kind === "observed_saved_activity"
+          ? "Saved activity"
+          : kind === "observed_watch_activity"
+            ? "Watch activity"
+            : kind === "observed_public_activity"
+              ? "Public activity"
+              : kind === "observed_product_view"
+                ? "Product view"
+                : kind === "observed_purchase"
+                  ? "Purchase record"
+                  : kind === "calculated"
+                    ? "Calculated"
+                    : kind === "ai_suggested"
+                      ? "AI suggested"
+                      : kind === "synthetic"
+                        ? "Synthetic"
+                        : kind === "source_evidence"
+                          ? "Source evidence"
+                          : kind;
   return <span className={`evidence-badge ${kind}`}>{label}</span>;
 }
 
@@ -237,6 +309,7 @@ function GraphView({
         source: edge.source,
         target: edge.target,
         label: edge.label,
+        origin: edge.origin ?? "explicit",
       },
     }));
     return [...nodes, ...edges];
@@ -316,6 +389,24 @@ function GraphView({
             },
           },
           {
+            selector: 'edge[origin = "calculated"]',
+            style: {
+              width: 2,
+              "line-color": "#769b80",
+              "target-arrow-color": "#769b80",
+              "line-style": "dashed",
+            },
+          },
+          {
+            selector: 'edge[origin = "ai_suggested"]',
+            style: {
+              width: 2,
+              "line-color": "#b28e59",
+              "target-arrow-color": "#b28e59",
+              "line-style": "dotted",
+            },
+          },
+          {
             selector: ":selected",
             style: { "border-width": 3, "border-color": "#d88b60" },
           },
@@ -381,6 +472,13 @@ export default function App() {
   const [page, setPage] = useState<Page>("overview");
   const [overview, setOverview] = useState<Overview | null>(null);
   const [graph, setGraph] = useState<GraphData>({ nodes: [], edges: [] });
+  const [connections, setConnections] = useState<ConnectionsData>({
+    calculated: [],
+    ai_suggested: [],
+    limitation: "",
+  });
+  const [connectionBusy, setConnectionBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -426,12 +524,14 @@ export default function App() {
     if (initial) setLoading(true);
     else setRefreshing(true);
     try {
-      const [nextOverview, nextGraph] = await Promise.all([
+      const [nextOverview, nextGraph, nextConnections] = await Promise.all([
         api<Overview>("/api/overview"),
         api<GraphData>("/api/graph"),
+        api<Partial<ConnectionsData>>("/api/connections"),
       ]);
       setOverview(nextOverview);
       setGraph(nextGraph);
+      setConnections(normalizeConnections(nextConnections));
     } catch (reason) {
       setError(
         friendlyError(
@@ -542,6 +642,63 @@ export default function App() {
       );
     } finally {
       setBusy(null);
+    }
+  };
+
+  const loadSyntheticDemo = async () => {
+    setDemoBusy(true);
+    setError(null);
+    try {
+      await api("/api/demo/load", { method: "POST" });
+      await refresh();
+    } catch (reason) {
+      setError(
+        friendlyError(
+          reason instanceof Error ? reason.message : "request_failed",
+        ),
+      );
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
+  const suggestConnections = async () => {
+    setConnectionBusy(true);
+    setError(null);
+    try {
+      const result = await api<ConnectionsData>("/api/connections/suggest", {
+        method: "POST",
+      });
+      await refresh();
+      if (result.suggestion_warning) setError(result.suggestion_warning);
+    } catch (reason) {
+      setError(
+        friendlyError(
+          reason instanceof Error ? reason.message : "request_failed",
+        ),
+      );
+    } finally {
+      setConnectionBusy(false);
+    }
+  };
+
+  const reviewConnection = async (
+    id: string,
+    status: "accepted" | "dismissed",
+  ) => {
+    try {
+      await api(`/api/connections/${encodeURIComponent(id)}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      await refresh();
+    } catch (reason) {
+      setError(
+        friendlyError(
+          reason instanceof Error ? reason.message : "request_failed",
+        ),
+      );
     }
   };
 
@@ -699,12 +856,13 @@ export default function App() {
                   onPreview={previewFile}
                   onImport={importFile}
                   onChoose={() => inputRef.current?.click()}
+                  demoBusy={demoBusy}
+                  onLoadDemo={loadSyntheticDemo}
                 />
               )}
               {page === "ads" && (
                 <AdsPage
                   records={overview?.ad_profile ?? []}
-                  thematicOverlaps={overview?.thematic_overlaps}
                   onSelect={setNode}
                 />
               )}
@@ -712,7 +870,14 @@ export default function App() {
                 <ActivityPage overview={overview} onSelect={setNode} />
               )}
               {page === "connections" && (
-                <ConnectionsPage graph={graph} onSelect={setNode} />
+                <ConnectionsPage
+                  graph={graph}
+                  connections={connections}
+                  connectionBusy={connectionBusy}
+                  onSuggest={suggestConnections}
+                  onReview={reviewConnection}
+                  onSelect={setNode}
+                />
               )}
               {page === "ask" && (
                 <AskPage
@@ -792,6 +957,8 @@ function OverviewPage(props: {
   onPreview: () => void;
   onImport: () => void;
   onChoose: () => void;
+  demoBusy: boolean;
+  onLoadDemo: () => void;
 }) {
   const {
     overview,
@@ -807,17 +974,19 @@ function OverviewPage(props: {
     onPreview,
     onImport,
     onChoose,
+    demoBusy,
+    onLoadDemo,
   } = props;
   const counts = overview?.coverage;
   return (
     <>
       <PageHeading
         eyebrow="YOUR PERSONAL DATA, CONNECTED"
-        title="Your Instagram, understood."
-        description="Explore what your export contains, follow the evidence, and decide what you want to review."
+        title="Your data, understood."
+        description="Explore supported exports or fictional cross-platform examples, follow the evidence, and review possible connections."
         action={
           <div className="local-pill">
-            <LockKeyhole size={15} /> Nothing leaves this device
+            <LockKeyhole size={15} /> Local-first · cloud opt-in
           </div>
         }
       />
@@ -832,8 +1001,9 @@ function OverviewPage(props: {
             <span>Stay close to the evidence.</span>
           </h2>
           <p>
-            OpenTrace connects records from your Instagram export and shows
-            where each finding came from.
+            Explore supported Instagram exports or open the fictional
+            cross-platform demo. Both use the same local graph and evidence
+            review experience.
           </p>
           <button className="button button-light" onClick={onChoose}>
             <Upload size={15} /> Import an export file <ArrowRight size={15} />
@@ -862,10 +1032,10 @@ function OverviewPage(props: {
       <div className="section-title-row">
         <div>
           <h2>Your data at a glance</h2>
-          <p>Counts from the files you have imported.</p>
+          <p>Counts from supported Instagram export files.</p>
         </div>
         <span className="calculated-label">
-          <span /> Calculated from your export
+          <span /> Local graph counts
         </span>
       </div>
       <div className="metric-grid">
@@ -970,6 +1140,36 @@ function OverviewPage(props: {
           onChoose={onChoose}
           compact={hasData}
         />
+      </section>
+      <section className="panel synthetic-demo-card">
+        <div>
+          <span className="eyebrow">ONE APP · FICTIONAL DATA</span>
+          <h2>Explore a cross-platform demo</h2>
+          <p>
+            Load source-linked example activity from Instagram, YouTube, Reddit,
+            and Amazon alongside fictional ad-profile records. It is added to
+            this same Relate graph and never reads your accounts.
+          </p>
+          <small>
+            {overview?.synthetic_demo?.loaded
+              ? `${overview.synthetic_demo.record_count} synthetic records are already in this graph.`
+              : "No benchmark truth labels are loaded into the app."}
+          </small>
+        </div>
+        <button
+          className="button button-secondary"
+          onClick={onLoadDemo}
+          disabled={demoBusy}
+        >
+          {demoBusy ? (
+            <span className="button-spinner" />
+          ) : (
+            <Sparkles size={15} />
+          )}
+          {overview?.synthetic_demo?.loaded
+            ? "Load demo again"
+            : "Load synthetic demo"}
+        </button>
       </section>
       <div className="bottom-note">
         <ShieldCheck size={16} />
@@ -1262,11 +1462,9 @@ function InsightCard({ insight }: { insight: Insight }) {
 
 function AdsPage({
   records,
-  thematicOverlaps,
   onSelect,
 }: {
   records: AdRecord[];
-  thematicOverlaps?: Overview["thematic_overlaps"];
   onSelect: (node: GraphNode) => void;
 }) {
   const advertisers = records.filter((record) => record.kind === "advertiser");
@@ -1281,8 +1479,9 @@ function AdsPage({
       <div className="caution-banner">
         <ShieldCheck size={17} />
         <span>
-          An ad-interest category is a platform-reported record. It does{" "}
-          <b>not</b> establish why a specific ad appeared.
+          In a real export, an ad-interest category is platform-reported; in the
+          synthetic demo it is fictional. Neither establishes why a specific ad
+          appeared.
         </span>
       </div>
       {records.length === 0 ? (
@@ -1307,79 +1506,6 @@ function AdsPage({
             empty="No advertiser records were found in the files you imported."
           />
         </div>
-      )}
-      {thematicOverlaps && thematicOverlaps.candidates.length > 0 && (
-        <section className="panel theme-panel" aria-labelledby="theme-title">
-          <div className="panel-heading">
-            <div>
-              <span className="eyebrow">OPENTRACE CALCULATION</span>
-              <h2 id="theme-title">Words that appear in both places</h2>
-            </div>
-            <EvidenceBadge kind="calculated" />
-          </div>
-          <p className="theme-method">
-            {thematicOverlaps.method} This is a prompt for exploration, not
-            evidence of ad targeting or delivery.
-          </p>
-          <div className="theme-list">
-            {thematicOverlaps.candidates.slice(0, 8).map((candidate, index) => {
-              const byId = new Map(
-                thematicOverlaps.records.map((record) => [
-                  record.record_id,
-                  record,
-                ]),
-              );
-              const saved = byId.get(candidate.saved_post);
-              const match = byId.get(candidate.ad_record);
-              if (!saved || !match) return null;
-              const selectEvidence = (
-                record: (typeof thematicOverlaps.records)[number],
-              ) =>
-                onSelect({
-                  id: record.record_id,
-                  label: record.name ?? "Export record",
-                  kind:
-                    record.kind === "saved_post"
-                      ? "SavedItem"
-                      : record.kind === "ad_category"
-                        ? "AdInterest"
-                        : "Advertiser",
-                  evidence_class: record.evidence_class,
-                });
-              return (
-                <div
-                  className="theme-row"
-                  key={`${candidate.saved_post}-${candidate.ad_record}-${index}`}
-                >
-                  <button
-                    className="theme-record"
-                    onClick={() => selectEvidence(saved)}
-                  >
-                    <small>SAVED POST</small>
-                    <b>{saved.name}</b>
-                  </button>
-                  <span className="theme-terms">
-                    {candidate.shared_terms.map((term) => (
-                      <span key={term}>{term}</span>
-                    ))}
-                  </span>
-                  <button
-                    className="theme-record"
-                    onClick={() => selectEvidence(match)}
-                  >
-                    <small>
-                      {candidate.ad_record_kind === "advertiser"
-                        ? "ADVERTISER ENTRY"
-                        : "AD CATEGORY"}
-                    </small>
-                    <b>{match.name}</b>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          <p className="theme-caveat">{thematicOverlaps.limitation}</p>
-        </section>
       )}
     </>
   );
@@ -1427,7 +1553,10 @@ function AdRecordList({
               <span className="record-dot" />
               <span className="record-name">
                 {record.name ?? "Unnamed record"}
-                <small>{record.relationship}</small>
+                <small>
+                  {record.synthetic ? "Fictional demo · " : ""}
+                  {record.relationship ?? record.source_file}
+                </small>
               </span>
               <span className="record-source">{record.source_locator}</span>
               <ArrowRight size={14} />
@@ -1437,7 +1566,7 @@ function AdRecordList({
       )}
       <div className="panel-foot">
         <EvidenceBadge kind="platform_reported" />
-        <span>Source: your Instagram export</span>
+        <span>Source-linked imported or fictional demo record</span>
       </div>
     </div>
   );
@@ -1459,19 +1588,21 @@ function ActivityPage({
         title="Activity, in context."
         description="A careful count of exported activity records—not a reconstruction of your feed."
       />
-      {saved > 0 ? (
+      {saved > 0 || (overview?.synthetic_activity?.length ?? 0) > 0 ? (
         <>
-          <div className="activity-summary panel">
-            <div className="activity-summary-icon">
-              <BookOpen size={21} />
+          {saved > 0 && (
+            <div className="activity-summary panel">
+              <div className="activity-summary-icon">
+                <BookOpen size={21} />
+              </div>
+              <div>
+                <span className="eyebrow">SAVED-POST RECORDS</span>
+                <h2>{saved.toLocaleString()}</h2>
+                <p>saved items found across the files you imported</p>
+              </div>
+              <EvidenceBadge kind="observed_activity" />
             </div>
-            <div>
-              <span className="eyebrow">SAVED-POST RECORDS</span>
-              <h2>{saved.toLocaleString()}</h2>
-              <p>saved items found across the files you imported</p>
-            </div>
-            <EvidenceBadge kind="observed_activity" />
-          </div>
+          )}
           <div className="panel explainer-panel">
             <div className="explainer-icon">
               <CircleHelp size={18} />
@@ -1489,61 +1620,105 @@ function ActivityPage({
               </span>
             </div>
           </div>
-          <section
-            className="panel activity-timeline"
-            aria-labelledby="timeline-title"
-          >
-            <div className="panel-heading">
-              <div>
-                <span className="eyebrow">FROM YOUR EXPORT</span>
-                <h2 id="timeline-title">Saved-post activity</h2>
+          {saved > 0 && (
+            <section
+              className="panel activity-timeline"
+              aria-labelledby="timeline-title"
+            >
+              <div className="panel-heading">
+                <div>
+                  <span className="eyebrow">FROM YOUR EXPORT</span>
+                  <h2 id="timeline-title">Saved-post activity</h2>
+                </div>
+                <EvidenceBadge kind="observed_activity" />
               </div>
-              <EvidenceBadge kind="observed_activity" />
-            </div>
-            <div className="timeline-list">
-              {recent.map((item) => (
-                <button
-                  className="timeline-row"
-                  key={item.record_id}
-                  onClick={() =>
-                    onSelect({
-                      id: item.record_id,
-                      label: item.name ?? "Saved post record",
-                      kind: "SavedItem",
-                      evidence_class: "observed_activity",
-                    })
-                  }
-                >
-                  <span className="timeline-marker" />
-                  <span className="timeline-post">
-                    <b>{item.name ?? "Saved post record"}</b>
-                    <small>
-                      {item.source_file} · {item.source_locator}
-                    </small>
+              <div className="timeline-list">
+                {recent.map((item) => (
+                  <button
+                    className="timeline-row"
+                    key={item.record_id}
+                    onClick={() =>
+                      onSelect({
+                        id: item.record_id,
+                        label: item.name ?? "Saved post record",
+                        kind: "SavedItem",
+                        evidence_class: "observed_activity",
+                      })
+                    }
+                  >
+                    <span className="timeline-marker" />
+                    <span className="timeline-post">
+                      <b>{item.name ?? "Saved post record"}</b>
+                      <small>
+                        {item.source_file} · {item.source_locator}
+                      </small>
+                    </span>
+                    <time>
+                      {item.occurred_at
+                        ? new Intl.DateTimeFormat(undefined, {
+                            dateStyle: "medium",
+                            timeZone: "UTC",
+                          }).format(new Date(item.occurred_at * 1000))
+                        : "Date unavailable"}
+                    </time>
+                    <ArrowRight size={14} />
+                  </button>
+                ))}
+              </div>
+              <p className="timeline-note">
+                Dates and titles are shown only when present in the imported
+                records. The list shows up to 20 recent saved records; it is not
+                a history of posts viewed.
+              </p>
+            </section>
+          )}
+          {(overview?.synthetic_activity?.length ?? 0) > 0 && (
+            <section
+              className="panel activity-timeline"
+              aria-labelledby="cross-platform-timeline"
+            >
+              <div className="panel-heading">
+                <div>
+                  <span className="eyebrow">
+                    FICTIONAL CROSS-PLATFORM RECORDS
                   </span>
-                  <time>
-                    {item.occurred_at
-                      ? new Intl.DateTimeFormat(undefined, {
-                          dateStyle: "medium",
-                          timeZone: "UTC",
-                        }).format(new Date(item.occurred_at * 1000))
-                      : "Date unavailable"}
-                  </time>
-                  <ArrowRight size={14} />
-                </button>
-              ))}
-            </div>
-            <p className="timeline-note">
-              Dates and titles are shown only when present in the imported
-              records. The list shows up to 20 recent saved records; it is not a
-              history of posts viewed.
-            </p>
-          </section>
+                  <h2 id="cross-platform-timeline">
+                    Synthetic activity timeline
+                  </h2>
+                </div>
+                <EvidenceBadge kind="synthetic" />
+              </div>
+              <div className="timeline-list">
+                {overview?.synthetic_activity?.slice(0, 20).map((item) => (
+                  <button
+                    className="timeline-row"
+                    key={item.record_id}
+                    onClick={() => onSelect(connectionNode(item))}
+                  >
+                    <span className="timeline-marker" />
+                    <span className="timeline-post">
+                      <b>{item.name}</b>
+                      <small>
+                        {item.platform} · {item.source_file} ·{" "}
+                        {item.source_locator}
+                      </small>
+                    </span>
+                    <time>{displayDate(item.occurred_at)}</time>
+                    <ArrowRight size={14} />
+                  </button>
+                ))}
+              </div>
+              <p className="timeline-note">
+                These examples are entirely fictional and separate from any real
+                export.
+              </p>
+            </section>
+          )}
         </>
       ) : (
         <EmptyState
-          title="Activity appears after an import"
-          text="Start with the saved_posts.json file to see an evidence-backed count of saved activity."
+          title="Activity appears after you choose a data source"
+          text="Load the built-in synthetic demo for dated cross-platform examples, or import a supported saved-post export."
         />
       )}
     </>
@@ -1552,9 +1727,17 @@ function ActivityPage({
 
 function ConnectionsPage({
   graph,
+  connections,
+  connectionBusy,
+  onSuggest,
+  onReview,
   onSelect,
 }: {
   graph: GraphData;
+  connections: ConnectionsData;
+  connectionBusy: boolean;
+  onSuggest: () => void;
+  onReview: (id: string, status: "accepted" | "dismissed") => void;
   onSelect: (node: GraphNode) => void;
 }) {
   const [recordFilter, setRecordFilter] = useState("all");
@@ -1563,8 +1746,8 @@ function ConnectionsPage({
     recordFilter === "saved"
       ? new Set(["SavedItem"])
       : recordFilter === "ads"
-        ? new Set(["Advertiser", "AdInterest"])
-        : new Set(["SavedItem", "Advertiser", "AdInterest"]);
+        ? new Set(["Advertiser", "AdInterest", "DemoRecord"])
+        : new Set(["SavedItem", "Advertiser", "AdInterest", "DemoRecord"]);
   const visibleNodeIds = new Set(
     graph.nodes
       .filter(
@@ -1587,14 +1770,84 @@ function ConnectionsPage({
       <PageHeading
         eyebrow="FOLLOW THE CONNECTIONS"
         title="Explore your data graph."
-        description="A small, curated view connects each imported record to the source location that supports it."
+        description="Inspect explicit source links, calculated theme paths, and AI hypotheses separately. Every candidate points back to its records."
         action={
-          <span className="graph-count">
-            {visibleGraph.nodes.length} items <span>·</span>{" "}
-            {visibleGraph.edges.length} links
-          </span>
+          <div className="connections-actions">
+            <button
+              className="button button-primary"
+              onClick={onSuggest}
+              disabled={connectionBusy || visibleRecordKinds.size === 0}
+            >
+              {connectionBusy ? (
+                <span className="button-spinner" />
+              ) : (
+                <Sparkles size={15} />
+              )}
+              Find AI-suggested connections
+            </button>
+            <span className="graph-count">
+              {visibleGraph.nodes.length} items <span>·</span>{" "}
+              {visibleGraph.edges.length} links
+            </span>
+          </div>
         }
       />
+      <section className="connection-review" aria-label="Possible connections">
+        <div className="panel connection-section">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">FIXED ALIAS LEXICON</span>
+              <h2>Calculated theme paths</h2>
+            </div>
+            <EvidenceBadge kind="calculated" />
+          </div>
+          <p className="connection-caveat">
+            These paths reflect shared curated concept aliases in record
+            names—not evidence of targeting or causation.
+          </p>
+          {connections.calculated.length ? (
+            connections.calculated
+              .slice(0, 12)
+              .map((item) => (
+                <ConnectionCard key={item.id} item={item} onSelect={onSelect} />
+              ))
+          ) : (
+            <p className="inline-empty">
+              Load the synthetic demo or import supported records with matching
+              themes.
+            </p>
+          )}
+        </div>
+        <div className="panel connection-section">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">MODEL HYPOTHESES · HUMAN REVIEW</span>
+              <h2>AI-suggested connections</h2>
+            </div>
+            <EvidenceBadge kind="ai_suggested" />
+          </div>
+          <p className="connection-caveat">
+            The local model sees only a bounded set of graph records.
+            Suggestions must cite both sides and remain hypotheses. Review or
+            dismiss each one.
+          </p>
+          {connections.ai_suggested.length ? (
+            connections.ai_suggested.map((item) => (
+              <AiConnectionCard
+                key={item.id}
+                item={item}
+                onSelect={onSelect}
+                onReview={onReview}
+              />
+            ))
+          ) : (
+            <p className="inline-empty">
+              No AI hypotheses yet. Use the local model action above to request
+              a bounded review.
+            </p>
+          )}
+        </div>
+      </section>
       <div className="panel graph-panel">
         <div className="graph-toolbar">
           <div>
@@ -1635,6 +1888,15 @@ function ConnectionsPage({
             <span>
               <i className="legend-source" /> Source
             </span>
+            <span>
+              <i className="legend-explicit" /> Explicit
+            </span>
+            <span>
+              <i className="legend-calculated" /> Calculated
+            </span>
+            <span>
+              <i className="legend-ai" /> AI suggestion
+            </span>
           </div>
         </div>
         <GraphView graph={visibleGraph} onSelect={onSelect} />
@@ -1644,6 +1906,176 @@ function ConnectionsPage({
         store. No graph data is sent to a service.
       </div>
     </>
+  );
+}
+
+function displayDate(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "")
+    return "Date unavailable";
+  const date =
+    typeof value === "number" ? new Date(value * 1000) : new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(date);
+}
+
+function connectionNode(record: ConnectionRecord): GraphNode {
+  const isSynthetic = record.record_id.startsWith("demo-");
+  const kind = isSynthetic
+    ? "DemoRecord"
+    : record.kind === "saved_post"
+      ? "SavedItem"
+      : record.kind === "ad_category"
+        ? "AdInterest"
+        : record.kind === "advertiser"
+          ? "Advertiser"
+          : "DemoRecord";
+  return {
+    id: record.record_id,
+    label: record.name,
+    kind,
+    evidence_class: record.evidence_class,
+  };
+}
+
+function ConnectionCard({
+  item,
+  onSelect,
+}: {
+  item: Connection;
+  onSelect: (node: GraphNode) => void;
+}) {
+  return (
+    <article className="connection-card calculated-connection">
+      <div className="connection-card-heading">
+        <span className="connection-theme">
+          {item.theme ?? "Shared concept"}
+        </span>
+        <EvidenceBadge kind="calculated" />
+      </div>
+      <div className="connection-pair">
+        <ConnectionRecordButton
+          record={item.activity}
+          label="ACTIVITY RECORD"
+          onSelect={onSelect}
+        />
+        <ArrowRight size={15} />
+        <ConnectionRecordButton
+          record={item.profile}
+          label="AD-PROFILE RECORD"
+          onSelect={onSelect}
+        />
+      </div>
+      <p>{item.explanation}</p>
+      <small>
+        {item.method} · Confidence: {String(item.confidence)} · cited records:{" "}
+        {item.evidence_ids.length}
+      </small>
+    </article>
+  );
+}
+
+function ConnectionRecordButton({
+  record,
+  label,
+  onSelect,
+}: {
+  record: ConnectionRecord;
+  label: string;
+  onSelect: (node: GraphNode) => void;
+}) {
+  return (
+    <button
+      className="connection-record"
+      onClick={() => onSelect(connectionNode(record))}
+    >
+      <small>
+        {label} · {record.platform} · {displayDate(record.occurred_at)}
+      </small>
+      <b>{record.name}</b>
+      <span>
+        <EvidenceBadge kind={record.evidence_class} /> {record.source_file} ·{" "}
+        {record.source_locator}
+      </span>
+    </button>
+  );
+}
+
+function AiConnectionCard({
+  item,
+  onSelect,
+  onReview,
+}: {
+  item: ConnectionsData["ai_suggested"][number];
+  onSelect: (node: GraphNode) => void;
+  onReview: (id: string, status: "accepted" | "dismissed") => void;
+}) {
+  const activity: ConnectionRecord = {
+    record_id: item.source_id,
+    name: item.source_name,
+    kind: item.source_kind ?? "activity",
+    platform: item.source_platform ?? "unknown platform",
+    occurred_at: item.source_date,
+    evidence_class: item.source_evidence ?? "observed_activity",
+    source_file: item.source_file ?? "source unavailable",
+    source_locator: item.source_locator ?? "locator unavailable",
+  };
+  const profile: ConnectionRecord = {
+    record_id: item.target_id,
+    name: item.target_name,
+    kind: item.target_kind ?? "ad_category",
+    platform: item.target_platform ?? "unknown platform",
+    occurred_at: item.target_date,
+    evidence_class: item.target_evidence ?? "platform_reported",
+    source_file: item.target_file ?? "source unavailable",
+    source_locator: item.target_locator ?? "locator unavailable",
+  };
+  return (
+    <article className="connection-card ai-connection">
+      <div className="connection-card-heading">
+        <span className="connection-theme">AI hypothesis</span>
+        <EvidenceBadge kind="ai_suggested" />
+        <span className="connection-status">{item.review_status}</span>
+      </div>
+      <div className="connection-pair">
+        <ConnectionRecordButton
+          record={activity}
+          label="ACTIVITY RECORD"
+          onSelect={onSelect}
+        />
+        <ArrowRight size={15} />
+        <ConnectionRecordButton
+          record={profile}
+          label="AD-PROFILE RECORD"
+          onSelect={onSelect}
+        />
+      </div>
+      <p>{item.explanation}</p>
+      <small>
+        {item.method} · {item.model} · Model confidence{" "}
+        {Number(item.confidence).toFixed(2)} · evidence IDs:{" "}
+        {item.evidence_ids.join(", ")}
+      </small>
+      {item.review_status === "pending" && (
+        <div className="connection-feedback">
+          <button
+            className="button button-secondary"
+            onClick={() => onReview(item.id, "accepted")}
+          >
+            Keep this connection
+          </button>
+          <button
+            className="text-button"
+            onClick={() => onReview(item.id, "dismissed")}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -1690,6 +2122,13 @@ function AskPage({
 }) {
   const counts = overview?.coverage;
   const suggestions = [
+    ...(overview?.synthetic_demo?.loaded
+      ? [
+          "Which themes connect my activity to the demo ad profile?",
+          "What activity appears across platforms, and when?",
+          "How many saved posts are in this graph?",
+        ]
+      : []),
     ...(counts && counts.advertisers > 0
       ? ["Which advertisers appear in my export?"]
       : []),
@@ -1698,11 +2137,6 @@ function AskPage({
       : []),
     ...(counts && counts.saved_posts > 0
       ? ["How many saved posts are in this export?"]
-      : []),
-    ...(counts &&
-    counts.saved_posts > 0 &&
-    (counts.advertisers > 0 || counts.ad_categories > 0)
-      ? ["Do my saved posts overlap with advertiser names or ad categories?"]
       : []),
   ];
   return (
@@ -1720,8 +2154,8 @@ function AskPage({
           <div>
             <h2>A little more context, from your own data.</h2>
             <p>
-              Choose a question OpenTrace can answer from the supported records
-              you imported. Every response includes evidence and a limitation.
+              Choose a question OpenTrace can answer from the selected local
+              graph. Every response includes cited records and a limitation.
             </p>
           </div>
         </div>

@@ -66,13 +66,52 @@ describe("OpenTrace local UI", () => {
       screen.getByText("Opening your local workspace…"),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("Your Instagram, understood."),
+      await screen.findByText("Your data, understood."),
     ).toBeInTheDocument();
     expect(screen.getByText("Start with a local import")).toBeInTheDocument();
     expect(screen.getByLabelText("0 Ad categories")).toBeInTheDocument();
     expect(
       screen.getByText(/ZIP archives are not supported yet/),
     ).toBeInTheDocument();
+  });
+
+  it("loads the fictional cross-platform bundle from the same Overview page", async () => {
+    let loaded = false;
+    const calls: string[] = [];
+    installFetch((url, init) => {
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.endsWith("/api/overview"))
+        return mockResponse({
+          ...emptyOverview,
+          synthetic_demo: {
+            loaded,
+            record_count: loaded ? 242 : 0,
+            synthetic_only: true,
+          },
+        });
+      if (url.endsWith("/api/graph"))
+        return mockResponse({ nodes: [], edges: [] });
+      if (url.endsWith("/api/connections"))
+        return mockResponse({ calculated: [], ai_suggested: [] });
+      if (url.endsWith("/api/demo/load") && init?.method === "POST") {
+        loaded = true;
+        return mockResponse({ status: "loaded", synthetic_only: true });
+      }
+      return mockResponse({});
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Your data, understood.");
+    await user.click(
+      screen.getByRole("button", { name: "Load synthetic demo" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "242 synthetic records are already in this graph.",
+      ),
+    ).toBeInTheDocument();
+    expect(calls).toContain("POST /api/demo/load");
   });
 
   it("shows a partial preview without exposing source values", async () => {
@@ -96,7 +135,7 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     const file = new File(["synthetic-only"], "saved_posts.json", {
       type: "application/json",
     });
@@ -144,7 +183,7 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     await user.upload(
       screen.getByLabelText("Choose a supported Instagram JSON file"),
       new File(["{}"], "other_categories_used_to_reach_you.json", {
@@ -183,7 +222,7 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     await user.upload(
       screen.getByLabelText("Choose a supported Instagram JSON file"),
       new File(["{}"], "saved_posts.json", { type: "application/json" }),
@@ -212,7 +251,7 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     await user.upload(
       screen.getByLabelText("Choose a supported Instagram JSON file"),
       new File(["[]"], "saved_posts.json", { type: "application/json" }),
@@ -241,7 +280,7 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     const file = new File(["{not-json"], "saved_posts.json", {
       type: "application/json",
     });
@@ -260,7 +299,7 @@ describe("OpenTrace local UI", () => {
   it("does not show question suggestions when no imported data exists", async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     await user.click(screen.getByRole("button", { name: "Ask OpenTrace" }));
     await user.selectOptions(screen.getByLabelText("Answer mode"), "cloud");
 
@@ -298,7 +337,7 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     await user.click(screen.getByRole("button", { name: "Ask OpenTrace" }));
     await user.selectOptions(screen.getByLabelText("Answer mode"), "cloud");
     await user.click(screen.getByLabelText("Remember on this device"));
@@ -349,7 +388,7 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     await user.click(screen.getByRole("button", { name: "Ask OpenTrace" }));
     await user.selectOptions(screen.getByLabelText("Answer mode"), "cloud");
     await user.type(screen.getByLabelText("OpenAI API key"), "sk-test");
@@ -368,7 +407,7 @@ describe("OpenTrace local UI", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers the cross-source theme question after importing data", async () => {
+  it("does not present exact-word overlap as an Ask suggestion or answer", async () => {
     let submittedQuestion = "";
     let submittedMode = "";
     installFetch((url, init) => {
@@ -395,53 +434,47 @@ describe("OpenTrace local UI", () => {
         submittedQuestion = request.question;
         submittedMode = request.mode;
         return mockResponse({
-          answer: "Possible exact-word theme overlap; not causal evidence.",
-          status: "answered",
+          answer:
+            "OpenTrace does not use literal shared words in saved-post titles and ad names as evidence of a meaningful connection.",
+          status: "abstained",
           mode: "local",
-          model: "qwen3.5:9b",
-          evidence_class: "calculated",
-          evidence: [
-            {
-              record_id: "saved-record-1",
-              kind: "saved_post",
-              name: "Balcony gardening for beginners",
-              source_file: "saved_posts.json",
-              source_locator: "record:0",
-              evidence_class: "observed_activity",
-            },
-          ],
-          limitation: "Does not establish ad delivery causation.",
+          model: "OpenTrace evidence policy",
+          evidence_class: "unavailable",
+          evidence: [],
+          limitation:
+            "Literal name matching is not an approved evidence method.",
         });
       }
       return mockResponse({});
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
     await user.click(screen.getByRole("button", { name: "Ask OpenTrace" }));
     await user.selectOptions(screen.getByLabelText("Answer mode"), "local");
-    await user.click(
-      screen.getByRole("button", {
+    expect(
+      screen.queryByRole("button", {
         name: "Do my saved posts overlap with advertiser names or ad categories?",
       }),
+    ).not.toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText("Question for OpenTrace"),
+      "Do my saved posts overlap with advertiser names or ad categories?",
     );
+    await user.click(screen.getByRole("button", { name: "Send question" }));
 
     expect(submittedQuestion).toBe(
       "Do my saved posts overlap with advertiser names or ad categories?",
     );
     expect(submittedMode).toBe("local");
     expect(
-      await screen.findByText(
-        "Possible exact-word theme overlap; not causal evidence.",
-      ),
+      await screen.findByText(/does not use literal shared words/),
     ).toBeInTheDocument();
-    expect(screen.getByText("Local model · qwen3.5:9b")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Balcony gardening/ }));
-    expect(await screen.findByText("saved_posts.json")).toBeInTheDocument();
-    expect(screen.getByText("record:0")).toBeInTheDocument();
+    expect(screen.queryByText("gardening", { selector: "span" })).toBeNull();
+    expect(screen.queryByText("saved_posts.json")).toBeNull();
   });
 
-  it("shows calculated ad themes separately from sourced activity records", async () => {
+  it("shows platform ad records separately from sourced activity records", async () => {
     const savedEvidence = {
       record_id: "saved-1",
       name: "Balcony gardening for beginners",
@@ -482,29 +515,6 @@ describe("OpenTrace local UI", () => {
               source_locator: "section:0/advertiser:0",
             },
           ],
-          thematic_overlaps: {
-            method: "Exact shared words, four or more characters.",
-            limitation: "Does not establish targeting or causation.",
-            candidates: [
-              {
-                saved_post: "saved-1",
-                ad_record: "category-1",
-                ad_record_kind: "ad_category",
-                shared_terms: ["gardening"],
-              },
-            ],
-            records: [
-              savedEvidence,
-              {
-                record_id: "category-1",
-                name: "Home gardening",
-                kind: "ad_category",
-                evidence_class: "platform_reported",
-                source_file: "other_categories_used_to_reach_you.json",
-                source_locator: "section:0/category:0",
-              },
-            ],
-          },
           insights: [
             {
               id: "saved-post-count",
@@ -523,18 +533,11 @@ describe("OpenTrace local UI", () => {
     });
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText("Your Instagram, understood.");
+    await screen.findByText("Your data, understood.");
 
     await user.click(screen.getByRole("button", { name: "Ad profile" }));
-    expect(
-      await screen.findByText("Words that appear in both places"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("gardening", { selector: "span" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/not evidence of ad targeting or delivery/),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Words that appear in both places")).toBeNull();
+    expect(screen.getByText("Home gardening")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Activity" }));
     expect(
@@ -543,5 +546,128 @@ describe("OpenTrace local UI", () => {
     expect(
       screen.getByText(/up to 20 recent saved records/),
     ).toBeInTheDocument();
+  });
+
+  it("shows graph-grounded calculated and AI connections with review feedback", async () => {
+    let reviewStatus = "pending";
+    const activity = {
+      record_id: "demo-000",
+      name: "Balcony herb garden progress",
+      kind: "saved_post",
+      platform: "instagram",
+      occurred_at: "2025-02-14T10:00:00Z",
+      evidence_class: "observed_saved_activity",
+      source_file: "saved_posts.json",
+      source_locator: "record:0",
+    };
+    const profile = {
+      record_id: "demo-016",
+      name: "Gardening and horticulture",
+      kind: "ad_category",
+      platform: "demo_profile",
+      occurred_at: null,
+      evidence_class: "platform_reported",
+      source_file: "ad-categories.json",
+      source_locator: "category:0",
+    };
+    const connections = {
+      calculated: [
+        {
+          id: "calc:demo-000:demo-016:home_gardening",
+          origin: "calculated",
+          method: "fixed_alias_lexicon_v1",
+          theme: "home gardening",
+          confidence: "lexical_match",
+          explanation: "Both record names match curated gardening aliases.",
+          activity,
+          profile,
+          evidence_ids: [activity.record_id, profile.record_id],
+          review_status: "calculated",
+        },
+      ],
+      ai_suggested: [
+        {
+          id: "ai:demo-suggestion",
+          origin: "ai_suggested",
+          method: "bounded_graph_llm_v1",
+          model: "test-model",
+          confidence: 0.62,
+          explanation:
+            "The wording may share a broad gardening theme; this is uncertain.",
+          evidence_ids: ["demo-024", "demo-016"],
+          review_status: reviewStatus,
+          source_id: "demo-024",
+          source_name: "Untitled",
+          source_kind: "saved_post",
+          source_platform: "instagram",
+          source_date: "2025-07-02T09:00:00Z",
+          source_evidence: "observed_saved_activity",
+          source_file: "saved_posts.json",
+          source_locator: "record:4",
+          target_id: profile.record_id,
+          target_name: profile.name,
+          target_kind: profile.kind,
+          target_platform: profile.platform,
+          target_evidence: profile.evidence_class,
+          target_file: profile.source_file,
+          target_locator: profile.source_locator,
+        },
+      ],
+      limitation: "Does not establish causation.",
+    };
+    installFetch((url, init) => {
+      if (url.endsWith("/api/overview"))
+        return mockResponse({
+          ...emptyOverview,
+          coverage: { ...emptyOverview.coverage, source_records: 26 },
+          synthetic_demo: {
+            loaded: true,
+            record_count: 26,
+            synthetic_only: true,
+          },
+        });
+      if (url.endsWith("/api/graph"))
+        return mockResponse({ nodes: [], edges: [] });
+      if (url.endsWith("/api/connections")) {
+        connections.ai_suggested[0].review_status = reviewStatus;
+        return mockResponse(connections);
+      }
+      if (url.endsWith("/review") && init?.method === "POST") {
+        reviewStatus = "accepted";
+        return mockResponse({ status: reviewStatus });
+      }
+      if (url.endsWith("/api/assistant-options"))
+        return mockResponse({ modes: ["deterministic", "local", "cloud"] });
+      return mockResponse({});
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Your data, understood.");
+    await user.click(
+      screen.getByRole("button", { name: "Explore connections" }),
+    );
+
+    expect(
+      await screen.findByText("Calculated theme paths"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Balcony herb garden progress"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("AI-suggested connections")).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        (_, element) =>
+          element?.tagName === "SMALL" &&
+          element.textContent?.includes("Date unavailable") === true,
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("Gardening and horticulture").length,
+    ).toBeGreaterThan(0);
+
+    await user.click(
+      screen.getByRole("button", { name: "Keep this connection" }),
+    );
+    expect(await screen.findByText("accepted")).toBeInTheDocument();
   });
 });
