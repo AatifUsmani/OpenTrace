@@ -1,0 +1,106 @@
+{
+  "experiment": "Cross-platform synthetic discovery benchmark",
+  "synthetic_only": true,
+  "seed": 20261253,
+  "construction_notes": [
+    "No personal export or account data was read.",
+    "Latent theme labels and trend profiles exist only in this separate truth file.",
+    "This size is a platform-stratified subset of the shared large synthetic population.",
+    "Some displayed text is deliberately ambiguous, noisy, short, or duplicated."
+  ],
+  "profiles": {
+    "home_gardening": {
+      "pattern": "steady",
+      "utility": 2,
+      "description": "A sustained, cross-platform interest with regular activity throughout the year."
+    },
+    "film_photography": {
+      "pattern": "fading",
+      "utility": 1,
+      "description": "Photography interest is concentrated early in the year and then fades."
+    },
+    "specialty_coffee": {
+      "pattern": "steady",
+      "utility": 1,
+      "description": "A moderate, recurring coffee-related activity across services."
+    },
+    "urban_cycling": {
+      "pattern": "growing",
+      "utility": 2,
+      "description": "Cycling activity grows in the second half of the year across services."
+    },
+    "tabletop_games": {
+      "pattern": "sparse",
+      "utility": 1,
+      "description": "A real but sparse game-related signal appears on more than one service."
+    },
+    "budget_travel": {
+      "pattern": "ambiguous",
+      "utility": 0,
+      "description": "Travel words appear, but much of the apparent signal is ambiguous or unrelated."
+    },
+    "baking": {
+      "pattern": "steady",
+      "utility": 1,
+      "description": "Bread and fermentation activity recur with moderate strength."
+    },
+    "audio_learning": {
+      "pattern": "weak",
+      "utility": 1,
+      "description": "Language-learning activity is real but weak and uneven."
+    }
+  },
+  "record_labels": {
+    "syn-00541": null,
+    "syn-01699": null,
+    "syn-01284": "baking",
+    "syn-01543": null,
+    "syn-00533": null,
+    "syn-00645": "home_gardening",
+    "syn-01212": null,
+    "syn-01115": "specialty_coffee",
+    "syn-00490": null,
+    "syn-00019": null,
+    "syn-00749": null,
+    "syn-00819": "budget_travel",
+    "syn-00689": "audio_learning",
+    "syn-01423": "home_gardening",
+    "syn-00248": null,
+    "syn-01644": null,
+    "syn-00760": "home_gardening",
+    "syn-01016": null,
+    "syn-01218": null,
+    "syn-01277": "urban_cycling",
+    "syn-00936": "specialty_coffee",
+    "syn-00385": "urban_cycling",
+    "syn-00454": null,
+    "syn-01242": null,
+    "syn-00652": null,
+    "syn-00462": null,
+    "syn-01178": null,
+    "syn-00531": null,
+    "syn-01312": "specialty_coffee",
+    "syn-01160": null,
+    "syn-01521": "tabletop_games",
+    "syn-01133": null,
+    "syn-01349": "audio_learning",
+    "syn-01034": null,
+    "syn-00777": "film_photography",
+    "syn-00178": null,
+    "syn-01252": null,
+    "syn-00853": null,
+    "syn-00748": "urban_cycling",
+    "syn-00555": null,
+    "syn-00328": "budget_travel",
+    "syn-00664": "home_gardening",
+    "syn-00307": "home_gardening",
+    "syn-00070": "specialty_coffee",
+    "syn-01799": null,
+    "syn-01056": null,
+    "syn-01797": "urban_cycling",
+    "syn-00015": "tabletop_games",
+    "syn-01127": "budget_travel",
+    "syn-00287": null,
+    "sub-0050-001": "urban_cycling"
+  }
+}

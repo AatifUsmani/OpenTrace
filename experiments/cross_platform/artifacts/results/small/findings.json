@@ -1,0 +1,1417 @@
+[
+  {
+    "finding_id": "det-hostel",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'hostel' appears in records from instagram, youtube.",
+    "topic": "hostel",
+    "evidence_ids": [
+      "syn-00819",
+      "syn-00462",
+      "syn-00328",
+      "syn-01127"
+    ],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "record_count": 4,
+    "date_range": [
+      "2025-04-19",
+      "2025-12-12"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 0,
+      "9": 1,
+      "10": 0,
+      "11": 0,
+      "12": 1
+    },
+    "confidence": 0.71,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": "budget_travel",
+    "truth_support_count": 3,
+    "evidence_purity": 0.75,
+    "grounded_correct": true,
+    "evidence_supported": true,
+    "insufficient_evidence": false,
+    "false_discovery": false,
+    "evidence_status": "strong",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00819",
+        "platform": "instagram",
+        "date": "2025-04-19",
+        "title": "Hostel notes from the coast",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00819"
+      },
+      {
+        "record_id": "syn-00462",
+        "platform": "youtube",
+        "date": "2025-07-20",
+        "title": "Language exchange in a hostel lobby",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00462"
+      },
+      {
+        "record_id": "syn-00328",
+        "platform": "youtube",
+        "date": "2025-09-27",
+        "title": "A practical hostel guide",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00328"
+      },
+      {
+        "record_id": "syn-01127",
+        "platform": "instagram",
+        "date": "2025-12-12",
+        "title": "Hostel notes from the coast",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:01127"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_saved_activity",
+      "observed_watch_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-afternoon",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'afternoon' appears in records from instagram, youtube.",
+    "topic": "afternoon",
+    "evidence_ids": [
+      "syn-00248",
+      "syn-01252",
+      "syn-00555",
+      "syn-01799"
+    ],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "record_count": 4,
+    "date_range": [
+      "2025-05-09",
+      "2025-10-18"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 1,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 2,
+      "10": 1,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.71,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00248",
+        "platform": "instagram",
+        "date": "2025-05-09",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00248"
+      },
+      {
+        "record_id": "syn-01252",
+        "platform": "instagram",
+        "date": "2025-09-23",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:01252"
+      },
+      {
+        "record_id": "syn-00555",
+        "platform": "youtube",
+        "date": "2025-09-26",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00555"
+      },
+      {
+        "record_id": "syn-01799",
+        "platform": "youtube",
+        "date": "2025-10-18",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:01799"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_saved_activity",
+      "observed_watch_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-rainy",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'rainy' appears in records from instagram, youtube.",
+    "topic": "rainy",
+    "evidence_ids": [
+      "syn-00248",
+      "syn-01252",
+      "syn-00555",
+      "syn-01799"
+    ],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "record_count": 4,
+    "date_range": [
+      "2025-05-09",
+      "2025-10-18"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 1,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 2,
+      "10": 1,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.71,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00248",
+        "platform": "instagram",
+        "date": "2025-05-09",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00248"
+      },
+      {
+        "record_id": "syn-01252",
+        "platform": "instagram",
+        "date": "2025-09-23",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:01252"
+      },
+      {
+        "record_id": "syn-00555",
+        "platform": "youtube",
+        "date": "2025-09-26",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00555"
+      },
+      {
+        "record_id": "syn-01799",
+        "platform": "youtube",
+        "date": "2025-10-18",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:01799"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_saved_activity",
+      "observed_watch_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-playlist",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'playlist' appears in records from instagram, youtube.",
+    "topic": "playlist",
+    "evidence_ids": [
+      "syn-00248",
+      "syn-01252",
+      "syn-00555",
+      "syn-01799"
+    ],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "record_count": 4,
+    "date_range": [
+      "2025-05-09",
+      "2025-10-18"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 1,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 2,
+      "10": 1,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.71,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00248",
+        "platform": "instagram",
+        "date": "2025-05-09",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00248"
+      },
+      {
+        "record_id": "syn-01252",
+        "platform": "instagram",
+        "date": "2025-09-23",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:01252"
+      },
+      {
+        "record_id": "syn-00555",
+        "platform": "youtube",
+        "date": "2025-09-26",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00555"
+      },
+      {
+        "record_id": "syn-01799",
+        "platform": "youtube",
+        "date": "2025-10-18",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:01799"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_saved_activity",
+      "observed_watch_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-camera",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'camera' appears in records from amazon, instagram, reddit.",
+    "topic": "camera",
+    "evidence_ids": [
+      "syn-00749",
+      "syn-00652",
+      "syn-01178"
+    ],
+    "platforms": [
+      "amazon",
+      "instagram",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-04-14",
+      "2025-08-05"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 1,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.7649999999999999,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00749",
+        "platform": "instagram",
+        "date": "2025-04-14",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00749"
+      },
+      {
+        "record_id": "syn-00652",
+        "platform": "amazon",
+        "date": "2025-07-12",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:00652"
+      },
+      {
+        "record_id": "syn-01178",
+        "platform": "reddit",
+        "date": "2025-08-05",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:01178"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_public_activity",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-coffee",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'coffee' appears in records from amazon, instagram, reddit.",
+    "topic": "coffee",
+    "evidence_ids": [
+      "syn-00749",
+      "syn-00652",
+      "syn-01178"
+    ],
+    "platforms": [
+      "amazon",
+      "instagram",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-04-14",
+      "2025-08-05"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 1,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.7649999999999999,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00749",
+        "platform": "instagram",
+        "date": "2025-04-14",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00749"
+      },
+      {
+        "record_id": "syn-00652",
+        "platform": "amazon",
+        "date": "2025-07-12",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:00652"
+      },
+      {
+        "record_id": "syn-01178",
+        "platform": "reddit",
+        "date": "2025-08-05",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:01178"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_public_activity",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-styling",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'styling' appears in records from amazon, instagram, reddit.",
+    "topic": "styling",
+    "evidence_ids": [
+      "syn-00749",
+      "syn-00652",
+      "syn-01178"
+    ],
+    "platforms": [
+      "amazon",
+      "instagram",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-04-14",
+      "2025-08-05"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 1,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.7649999999999999,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00749",
+        "platform": "instagram",
+        "date": "2025-04-14",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00749"
+      },
+      {
+        "record_id": "syn-00652",
+        "platform": "amazon",
+        "date": "2025-07-12",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:00652"
+      },
+      {
+        "record_id": "syn-01178",
+        "platform": "reddit",
+        "date": "2025-08-05",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:01178"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_public_activity",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-ready",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'ready' appears in records from amazon, instagram, reddit.",
+    "topic": "ready",
+    "evidence_ids": [
+      "syn-00749",
+      "syn-00652",
+      "syn-01178"
+    ],
+    "platforms": [
+      "amazon",
+      "instagram",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-04-14",
+      "2025-08-05"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 1,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.7649999999999999,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00749",
+        "platform": "instagram",
+        "date": "2025-04-14",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00749"
+      },
+      {
+        "record_id": "syn-00652",
+        "platform": "amazon",
+        "date": "2025-07-12",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:00652"
+      },
+      {
+        "record_id": "syn-01178",
+        "platform": "reddit",
+        "date": "2025-08-05",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:01178"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_public_activity",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-table",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'table' appears in records from amazon, instagram, reddit.",
+    "topic": "table",
+    "evidence_ids": [
+      "syn-00749",
+      "syn-00652",
+      "syn-01178"
+    ],
+    "platforms": [
+      "amazon",
+      "instagram",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-04-14",
+      "2025-08-05"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 1,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.7649999999999999,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00749",
+        "platform": "instagram",
+        "date": "2025-04-14",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00749"
+      },
+      {
+        "record_id": "syn-00652",
+        "platform": "amazon",
+        "date": "2025-07-12",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:00652"
+      },
+      {
+        "record_id": "syn-01178",
+        "platform": "reddit",
+        "date": "2025-08-05",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:01178"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_public_activity",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-plant",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'plant' appears in records from amazon, instagram.",
+    "topic": "plant",
+    "evidence_ids": [
+      "syn-00645",
+      "syn-01212",
+      "syn-00664"
+    ],
+    "platforms": [
+      "amazon",
+      "instagram"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-03-03",
+      "2025-10-01"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 2,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 1,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.685,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": "home_gardening",
+    "truth_support_count": 2,
+    "evidence_purity": 0.667,
+    "grounded_correct": false,
+    "evidence_supported": true,
+    "insufficient_evidence": true,
+    "false_discovery": false,
+    "evidence_status": "tentative",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 2,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00645",
+        "platform": "instagram",
+        "date": "2025-03-03",
+        "title": "Indoor plant care tips",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00645"
+      },
+      {
+        "record_id": "syn-01212",
+        "platform": "amazon",
+        "date": "2025-03-03",
+        "title": "A plant tour at the train station",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:01212"
+      },
+      {
+        "record_id": "syn-00664",
+        "platform": "instagram",
+        "date": "2025-10-01",
+        "title": "Indoor plant care tips",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00664"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "det-commute",
+    "method": "deterministic_exact_token",
+    "claim": "The exact term 'commute' appears in records from amazon, reddit.",
+    "topic": "commute",
+    "evidence_ids": [
+      "syn-01277",
+      "syn-00385",
+      "syn-00454"
+    ],
+    "platforms": [
+      "amazon",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-06-11",
+      "2025-07-07"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 2,
+      "7": 1,
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.685,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Text co-occurrence is not proof of causation or targeting.",
+    "truth_theme": "urban_cycling",
+    "truth_support_count": 2,
+    "evidence_purity": 0.667,
+    "grounded_correct": false,
+    "evidence_supported": true,
+    "insufficient_evidence": true,
+    "false_discovery": false,
+    "evidence_status": "tentative",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 2,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-01277",
+        "platform": "reddit",
+        "date": "2025-06-11",
+        "title": "Best bike commute route downtown?",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:01277"
+      },
+      {
+        "record_id": "syn-00385",
+        "platform": "reddit",
+        "date": "2025-06-15",
+        "title": "Best bike commute route downtown?",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:00385"
+      },
+      {
+        "record_id": "syn-00454",
+        "platform": "amazon",
+        "date": "2025-07-07",
+        "title": "Travel mug for the daily commute",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:00454"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_public_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "sem-budget_travel",
+    "method": "semantic_curated_alias_lexicon",
+    "claim": "Related wording suggests activity around budget travel across instagram, youtube.",
+    "topic": "budget_travel",
+    "matched_aliases": [
+      "hostel"
+    ],
+    "evidence_ids": [
+      "syn-00819",
+      "syn-00462",
+      "syn-00328",
+      "syn-01127"
+    ],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "record_count": 4,
+    "date_range": [
+      "2025-04-19",
+      "2025-12-12"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 1,
+      "8": 0,
+      "9": 1,
+      "10": 0,
+      "11": 0,
+      "12": 1
+    },
+    "confidence": 0.74,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Curated aliases may miss expressions or collapse unrelated uses; not an embedding model.",
+    "truth_theme": "budget_travel",
+    "truth_support_count": 3,
+    "evidence_purity": 0.75,
+    "grounded_correct": true,
+    "evidence_supported": true,
+    "insufficient_evidence": false,
+    "false_discovery": false,
+    "evidence_status": "strong",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00819",
+        "platform": "instagram",
+        "date": "2025-04-19",
+        "title": "Hostel notes from the coast",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00819"
+      },
+      {
+        "record_id": "syn-00462",
+        "platform": "youtube",
+        "date": "2025-07-20",
+        "title": "Language exchange in a hostel lobby",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00462"
+      },
+      {
+        "record_id": "syn-00328",
+        "platform": "youtube",
+        "date": "2025-09-27",
+        "title": "A practical hostel guide",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00328"
+      },
+      {
+        "record_id": "syn-01127",
+        "platform": "instagram",
+        "date": "2025-12-12",
+        "title": "Hostel notes from the coast",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:01127"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_saved_activity",
+      "observed_watch_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "sem-home_gardening",
+    "method": "semantic_curated_alias_lexicon",
+    "claim": "Related wording suggests activity around home gardening across instagram, reddit.",
+    "topic": "home_gardening",
+    "matched_aliases": [
+      "plant care",
+      "seed starting"
+    ],
+    "evidence_ids": [
+      "syn-00645",
+      "syn-00664",
+      "syn-00307"
+    ],
+    "platforms": [
+      "instagram",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-03-03",
+      "2025-10-12"
+    ],
+    "monthly_counts": {
+      "1": 0,
+      "2": 0,
+      "3": 1,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 2,
+      "11": 0,
+      "12": 0
+    },
+    "confidence": 0.72,
+    "evidence_type": "observed activity / platform export record",
+    "limitation": "Curated aliases may miss expressions or collapse unrelated uses; not an embedding model.",
+    "truth_theme": "home_gardening",
+    "truth_support_count": 3,
+    "evidence_purity": 1.0,
+    "grounded_correct": true,
+    "evidence_supported": true,
+    "insufficient_evidence": false,
+    "false_discovery": false,
+    "evidence_status": "strong",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 2,
+    "semantic_baseline_equivalent": false,
+    "evidence": [
+      {
+        "record_id": "syn-00645",
+        "platform": "instagram",
+        "date": "2025-03-03",
+        "title": "Indoor plant care tips",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00645"
+      },
+      {
+        "record_id": "syn-00664",
+        "platform": "instagram",
+        "date": "2025-10-01",
+        "title": "Indoor plant care tips",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00664"
+      },
+      {
+        "record_id": "syn-00307",
+        "platform": "reddit",
+        "date": "2025-10-12",
+        "title": "Seed starting questions",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:00307"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_public_activity",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": null,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "llm-1",
+    "method": "ollama_retrieval_synthesis",
+    "question": "1) What recurring interests have multi-service evidence and might be useful to explore? 2) Which supported themes appear to grow or fade over the year? Give dates and uncertainty. 3) Which apparent overlaps are weak, sparse, ambiguous, or misleading? Return at most 8 total findings, label each with question_type 1, 2, or 3, and avoid unsupported specifics.",
+    "question_type": "1",
+    "claim": "The term 'hostel' shows multi-service evidence (Instagram, YouTube) with observed activity in April, July, September, and December.",
+    "topic": "hostel",
+    "evidence_ids": [
+      "syn-00819",
+      "syn-00462",
+      "syn-00328"
+    ],
+    "invalid_evidence_ids": [],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-04-19",
+      "2025-09-27"
+    ],
+    "confidence": 0.95,
+    "evidence_type": "observed_activity",
+    "limitation": "Evidence is limited to specific saved/watch activities; no purchase or product-view data exists for this topic.",
+    "truth_theme": "budget_travel",
+    "truth_support_count": 2,
+    "evidence_purity": 0.667,
+    "grounded_correct": false,
+    "evidence_supported": true,
+    "insufficient_evidence": true,
+    "false_discovery": false,
+    "evidence_status": "tentative",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": true,
+    "model_evidence_type_claimed": "observed_activity",
+    "evidence": [
+      {
+        "record_id": "syn-00819",
+        "platform": "instagram",
+        "date": "2025-04-19",
+        "title": "Hostel notes from the coast",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00819"
+      },
+      {
+        "record_id": "syn-00462",
+        "platform": "youtube",
+        "date": "2025-07-20",
+        "title": "Language exchange in a hostel lobby",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00462"
+      },
+      {
+        "record_id": "syn-00328",
+        "platform": "youtube",
+        "date": "2025-09-27",
+        "title": "A practical hostel guide",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00328"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_saved_activity",
+      "observed_watch_activity"
+    ],
+    "baseline_equivalent": true,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": true,
+    "platform_claim_consistent": true
+  },
+  {
+    "finding_id": "llm-2",
+    "method": "ollama_retrieval_synthesis",
+    "question": "1) What recurring interests have multi-service evidence and might be useful to explore? 2) Which supported themes appear to grow or fade over the year? Give dates and uncertainty. 3) Which apparent overlaps are weak, sparse, ambiguous, or misleading? Return at most 8 total findings, label each with question_type 1, 2, or 3, and avoid unsupported specifics.",
+    "question_type": "2",
+    "claim": "Themes related to 'rainy', 'afternoon', and 'playlist' appear concentrated in months 5, 9, and 10, suggesting seasonal or weather-related interest.",
+    "topic": "weather/mood",
+    "evidence_ids": [
+      "syn-00248",
+      "syn-01252",
+      "syn-00555"
+    ],
+    "invalid_evidence_ids": [],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-05-09",
+      "2025-09-26"
+    ],
+    "confidence": 0.85,
+    "evidence_type": "observed_activity",
+    "limitation": "Counts are sparse and may reflect random variation rather than a true trend; uncertainty is high due to low record counts.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "model_evidence_type_claimed": "observed_activity",
+    "evidence": [
+      {
+        "record_id": "syn-00248",
+        "platform": "instagram",
+        "date": "2025-05-09",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00248"
+      },
+      {
+        "record_id": "syn-01252",
+        "platform": "instagram",
+        "date": "2025-09-23",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:01252"
+      },
+      {
+        "record_id": "syn-00555",
+        "platform": "youtube",
+        "date": "2025-09-26",
+        "title": "Playlist for a rainy afternoon",
+        "evidence_type": "observed_watch_activity",
+        "source_file": "watch-history.json",
+        "source_locator": "youtube:event:00555"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_saved_activity",
+      "observed_watch_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": true,
+    "platform_claim_consistent": null
+  },
+  {
+    "finding_id": "llm-3",
+    "method": "ollama_retrieval_synthesis",
+    "question": "1) What recurring interests have multi-service evidence and might be useful to explore? 2) Which supported themes appear to grow or fade over the year? Give dates and uncertainty. 3) Which apparent overlaps are weak, sparse, ambiguous, or misleading? Return at most 8 total findings, label each with question_type 1, 2, or 3, and avoid unsupported specifics.",
+    "question_type": "3",
+    "claim": "Overlaps between 'camera', 'coffee', 'styling', and 'ready' are weak and potentially misleading as they all derive from the same phrase 'Camera-ready coffee table styling'.",
+    "topic": "home decor",
+    "evidence_ids": [
+      "syn-00749",
+      "syn-00652",
+      "syn-01178"
+    ],
+    "invalid_evidence_ids": [],
+    "platforms": [
+      "amazon",
+      "instagram",
+      "reddit"
+    ],
+    "record_count": 3,
+    "date_range": [
+      "2025-04-14",
+      "2025-08-05"
+    ],
+    "confidence": 0.7,
+    "evidence_type": "observed_activity",
+    "limitation": "These terms are co-occurring within a single phrase; treating them as separate interests may be inaccurate.",
+    "truth_theme": null,
+    "truth_support_count": 0,
+    "evidence_purity": 0.0,
+    "grounded_correct": false,
+    "evidence_supported": false,
+    "insufficient_evidence": false,
+    "false_discovery": true,
+    "evidence_status": "unsupported",
+    "trend_claim": null,
+    "trend_correct": null,
+    "expected_usefulness_0_2": 0,
+    "semantic_baseline_equivalent": false,
+    "model_evidence_type_claimed": "observed_activity",
+    "evidence": [
+      {
+        "record_id": "syn-00749",
+        "platform": "instagram",
+        "date": "2025-04-14",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_saved_activity",
+        "source_file": "saved_posts.json",
+        "source_locator": "instagram:event:00749"
+      },
+      {
+        "record_id": "syn-00652",
+        "platform": "amazon",
+        "date": "2025-07-12",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_product_view",
+        "source_file": "order-history.json",
+        "source_locator": "amazon:event:00652"
+      },
+      {
+        "record_id": "syn-01178",
+        "platform": "reddit",
+        "date": "2025-08-05",
+        "title": "Camera-ready coffee table styling",
+        "evidence_type": "observed_public_activity",
+        "source_file": "activity.json",
+        "source_locator": "reddit:event:01178"
+      }
+    ],
+    "actual_evidence_types": [
+      "observed_product_view",
+      "observed_public_activity",
+      "observed_saved_activity"
+    ],
+    "baseline_equivalent": false,
+    "novel_beyond_baselines": false,
+    "evidence_type_consistent": true,
+    "platform_claim_consistent": null
+  }
+]

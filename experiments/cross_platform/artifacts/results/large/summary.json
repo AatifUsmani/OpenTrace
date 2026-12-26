@@ -1,0 +1,105 @@
+{
+  "dataset": "large",
+  "synthetic_only": true,
+  "analyzed_records": 1818,
+  "date_span": [
+    "2025-01-01",
+    "2025-12-27"
+  ],
+  "platform_counts": {
+    "instagram": 457,
+    "amazon": 499,
+    "youtube": 452,
+    "reddit": 410
+  },
+  "methods": {
+    "deterministic_exact_token": {
+      "findings": 30,
+      "grounded_correct": 2,
+      "false_discoveries": 28,
+      "insufficient_evidence": 0,
+      "evidence_supported": 2,
+      "precision": 0.067,
+      "unique_claims": 16,
+      "unique_grounded_correct": 1,
+      "unique_false_discoveries": 15,
+      "unique_evidence_supported": 1,
+      "unique_precision": 0.062,
+      "eligible_truth_themes": 8,
+      "detected_truth_themes": 2,
+      "recall": 0.25,
+      "useful_grounded_findings": 0,
+      "explicit_trend_claims": 0,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 0,
+      "novel_beyond_baselines": 0
+    },
+    "semantic_curated_alias_lexicon": {
+      "findings": 7,
+      "grounded_correct": 6,
+      "false_discoveries": 1,
+      "insufficient_evidence": 0,
+      "evidence_supported": 6,
+      "precision": 0.857,
+      "unique_claims": 7,
+      "unique_grounded_correct": 6,
+      "unique_false_discoveries": 1,
+      "unique_evidence_supported": 6,
+      "unique_precision": 0.857,
+      "eligible_truth_themes": 8,
+      "detected_truth_themes": 6,
+      "recall": 0.75,
+      "useful_grounded_findings": 1,
+      "explicit_trend_claims": 0,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 0,
+      "novel_beyond_baselines": 0
+    },
+    "ollama_retrieval_synthesis": {
+      "findings": 3,
+      "grounded_correct": 0,
+      "false_discoveries": 2,
+      "insufficient_evidence": 1,
+      "evidence_supported": 1,
+      "precision": 0.0,
+      "unique_claims": 3,
+      "unique_grounded_correct": 0,
+      "unique_false_discoveries": 2,
+      "unique_evidence_supported": 1,
+      "unique_precision": 0.333,
+      "eligible_truth_themes": 8,
+      "detected_truth_themes": 0,
+      "recall": 0.0,
+      "useful_grounded_findings": 0,
+      "explicit_trend_claims": 1,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 1,
+      "novel_beyond_baselines": 0
+    }
+  },
+  "llm": [
+    {
+      "question": "1) What recurring interests have multi-service evidence and might be useful to explore? 2) Which supported themes appear to grow or fade over the year? Give dates and uncertainty. 3) Which apparent overlaps are weak, sparse, ambiguous, or misleading? Return at most 8 total findings, label each with question_type 1, 2, or 3, and avoid unsupported specifics.",
+      "model": "qwen3.5:9b",
+      "endpoint": "http://127.0.0.1:11434/api/chat",
+      "temperature": 0,
+      "context_tokens": 4096,
+      "max_output_tokens": 500,
+      "thinking": false,
+      "retrieval_candidate_count": 8,
+      "examples_per_candidate_max": 3,
+      "prompt_characters": 8182,
+      "wall_ms": 57766.6,
+      "prompt_tokens": 2946,
+      "generated_tokens": 453,
+      "raw_response": "{\n  \"findings\": [\n    {\n      \"question_type\": \"1\",\n      \"claim\": \"The term 'coffee' exhibits multi-service evidence across Amazon, Instagram, Reddit, and YouTube with a stable monthly presence ranging from 4 to 14 records.\",\n      \"topic\": \"coffee\",\n      \"evidence_ids\": [\"syn-01334\", \"syn-00417\", \"syn-00673\"],\n      \"confidence\": 0.95,\n      \"evidence_type\": \"observed_watch_activity\",\n      \"caveat\": \"Counts represent observed activity frequency; no causal link to consumption habits is inferred.\"\n    },\n    {\n      \"question_type\": \"2\",\n      \"claim\": \"The theme 'travel' shows growth in April (14 records) and November/December (9 records), while fading in July through October.\",\n      \"topic\": \"travel\",\n      \"evidence_ids\": [\"syn-01787\", \"syn-00984\", \"syn-00672\"],\n      \"confidence\": 0.85,\n      \"evidence_type\": \"observed_product_view\",\n      \"caveat\": \"Monthly counts reflect search/view volume; seasonal trends are descriptive only and not predictive of future behavior.\"\n    },\n    {\n      \"question_type\": \"3\",\n      \"claim\": \"The term 'table' appears frequently in YouTube records regarding 'coffee table styling', creating a potential overlap with the 'coffee' topic that may be misleading if interpreted as distinct interests.\",\n      \"topic\": \"table/coffee overlap\",\n      \"evidence_ids\": [\"syn-01334\", \"syn-00417\", \"syn-00673\"],\n      \"confidence\": 0.75,\n      \"evidence_type\": \"observed_watch_activity\",\n      \"caveat\": \"Shared records indicate semantic overlap rather than distinct interests; 'coffee table' is a compound concept.\"\n    }\n  ]\n}"
+    }
+  ],
+  "disclaimers": [
+    "No finding is evidence of causation or ad targeting.",
+    "AI outputs are measured against hidden synthetic truth and may hallucinate."
+  ]
+}

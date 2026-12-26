@@ -1,0 +1,19 @@
+{
+  "synthetic_only": true,
+  "seed": 20263003,
+  "record_count": 1818,
+  "requested_records": 1800,
+  "platforms": [
+    "instagram",
+    "youtube",
+    "reddit",
+    "amazon"
+  ],
+  "public_files": [
+    "instagram.json",
+    "youtube.json",
+    "reddit.json",
+    "amazon.json"
+  ],
+  "held_out_file": "ground_truth.json"
+}

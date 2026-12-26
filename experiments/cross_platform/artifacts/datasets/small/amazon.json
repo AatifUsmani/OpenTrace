@@ -1,0 +1,171 @@
+{
+  "synthetic": true,
+  "platform": "amazon",
+  "records": [
+    {
+      "record_id": "syn-01699",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-01-15T10:58:00+00:00",
+      "title": "",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01699"
+    },
+    {
+      "record_id": "syn-01543",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-02-12T09:14:00+00:00",
+      "title": "Book club moved to Thursday",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01543"
+    },
+    {
+      "record_id": "syn-01212",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-03-03T21:25:00+00:00",
+      "title": "A plant tour at the train station",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01212"
+    },
+    {
+      "record_id": "syn-00490",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-03-14T09:24:00+00:00",
+      "title": "Trying a different lunch place",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:00490"
+    },
+    {
+      "record_id": "syn-00689",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-05-03T18:36:00+00:00",
+      "title": "Pronunciation practice headset",
+      "evidence_type": "observed_purchase",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:00689"
+    },
+    {
+      "record_id": "syn-01016",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-05-22T17:55:00+00:00",
+      "title": "A second-hand chair listing",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01016"
+    },
+    {
+      "record_id": "syn-00454",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-07-07T08:29:00+00:00",
+      "title": "Travel mug for the daily commute",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:00454"
+    },
+    {
+      "record_id": "syn-01242",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-07-09T23:22:00+00:00",
+      "title": "Gift idea for a colleague",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01242"
+    },
+    {
+      "record_id": "syn-00652",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-07-12T19:58:00+00:00",
+      "title": "Camera-ready coffee table styling",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:00652"
+    },
+    {
+      "record_id": "syn-01521",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-09-02T16:17:00+00:00",
+      "title": "Miniature painting brushes",
+      "evidence_type": "observed_purchase",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01521"
+    },
+    {
+      "record_id": "syn-01349",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-09-07T23:57:00+00:00",
+      "title": "Language vocabulary cards",
+      "evidence_type": "observed_purchase",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01349"
+    },
+    {
+      "record_id": "syn-00777",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-09-18T18:08:00+00:00",
+      "title": "Darkroom timer",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:00777"
+    },
+    {
+      "record_id": "syn-01056",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-11-25T07:22:00+00:00",
+      "title": "Desk lamp arrived and works fine",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01056"
+    },
+    {
+      "record_id": "syn-01797",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-12-01T19:55:00+00:00",
+      "title": "City bike lights",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "amazon:event:01797"
+    },
+    {
+      "record_id": "sub-0050-001",
+      "platform": "amazon",
+      "record_type": "purchase_or_view",
+      "timestamp": "2025-12-01T19:55:00+00:00",
+      "title": "City bike lights",
+      "evidence_type": "observed_product_view",
+      "synthetic": true,
+      "source_file": "order-history.json",
+      "source_locator": "duplicate:event:sub-0050-001"
+    }
+  ]
+}

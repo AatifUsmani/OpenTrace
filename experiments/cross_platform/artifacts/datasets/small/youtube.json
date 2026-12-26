@@ -1,0 +1,138 @@
+{
+  "synthetic": true,
+  "platform": "youtube",
+  "records": [
+    {
+      "record_id": "syn-01284",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-02-12T07:49:00+00:00",
+      "title": "Bread baking for beginners",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:01284"
+    },
+    {
+      "record_id": "syn-01115",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-03-11T23:41:00+00:00",
+      "title": "Pour over technique explained",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:01115"
+    },
+    {
+      "record_id": "syn-01644",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-05-14T08:17:00+00:00",
+      "title": "The parcel was delayed again",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:01644"
+    },
+    {
+      "record_id": "syn-00760",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-05-20T08:55:00+00:00",
+      "title": "Houseplant care through winter",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:00760"
+    },
+    {
+      "record_id": "syn-01218",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-05-27T23:21:00+00:00",
+      "title": "Budget planner for a garden project",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:01218"
+    },
+    {
+      "record_id": "syn-00462",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-07-20T11:44:00+00:00",
+      "title": "Language exchange in a hostel lobby",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:00462"
+    },
+    {
+      "record_id": "syn-01034",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-09-17T16:13:00+00:00",
+      "title": "A note about changing the router",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:01034"
+    },
+    {
+      "record_id": "syn-00748",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-09-25T23:58:00+00:00",
+      "title": "Fixing a commuter bike",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:00748"
+    },
+    {
+      "record_id": "syn-00555",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-09-26T10:56:00+00:00",
+      "title": "Playlist for a rainy afternoon",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:00555"
+    },
+    {
+      "record_id": "syn-00328",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-09-27T14:41:00+00:00",
+      "title": "A practical hostel guide",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:00328"
+    },
+    {
+      "record_id": "syn-01799",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-10-18T10:34:00+00:00",
+      "title": "Playlist for a rainy afternoon",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:01799"
+    },
+    {
+      "record_id": "syn-00287",
+      "platform": "youtube",
+      "record_type": "watch_history",
+      "timestamp": "2025-12-15T23:46:00+00:00",
+      "title": "A second-hand chair listing",
+      "evidence_type": "observed_watch_activity",
+      "synthetic": true,
+      "source_file": "watch-history.json",
+      "source_locator": "youtube:event:00287"
+    }
+  ]
+}

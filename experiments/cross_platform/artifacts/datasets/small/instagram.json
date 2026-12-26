@@ -1,0 +1,149 @@
+{
+  "synthetic": true,
+  "platform": "instagram",
+  "records": [
+    {
+      "record_id": "syn-00533",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-02-13T09:59:00+00:00",
+      "title": "Local news and neighborhood updates",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00533"
+    },
+    {
+      "record_id": "syn-00645",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-03-03T09:15:00+00:00",
+      "title": "Indoor plant care tips",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00645"
+    },
+    {
+      "record_id": "syn-00019",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-04-01T10:33:00+00:00",
+      "title": "Cloud shapes over the park",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00019"
+    },
+    {
+      "record_id": "syn-00749",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-04-14T20:31:00+00:00",
+      "title": "Camera-ready coffee table styling",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00749"
+    },
+    {
+      "record_id": "syn-00819",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-04-19T15:38:00+00:00",
+      "title": "Hostel notes from the coast",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00819"
+    },
+    {
+      "record_id": "syn-00248",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-05-09T12:57:00+00:00",
+      "title": "Playlist for a rainy afternoon",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00248"
+    },
+    {
+      "record_id": "syn-00936",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-06-14T15:10:00+00:00",
+      "title": "Dialing in an espresso shot",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00936"
+    },
+    {
+      "record_id": "syn-00531",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-08-19T16:58:00+00:00",
+      "title": "Untitled",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00531"
+    },
+    {
+      "record_id": "syn-01312",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-08-21T10:13:00+00:00",
+      "title": "A quiet pour-over morning",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:01312"
+    },
+    {
+      "record_id": "syn-01252",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-09-23T17:59:00+00:00",
+      "title": "Playlist for a rainy afternoon",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:01252"
+    },
+    {
+      "record_id": "syn-00664",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-10-01T15:15:00+00:00",
+      "title": "Indoor plant care tips",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00664"
+    },
+    {
+      "record_id": "syn-00070",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-10-18T06:26:00+00:00",
+      "title": "A quiet pour-over morning",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:00070"
+    },
+    {
+      "record_id": "syn-01127",
+      "platform": "instagram",
+      "record_type": "saved_item",
+      "timestamp": "2025-12-12T21:49:00+00:00",
+      "title": "Hostel notes from the coast",
+      "evidence_type": "observed_saved_activity",
+      "synthetic": true,
+      "source_file": "saved_posts.json",
+      "source_locator": "instagram:event:01127"
+    }
+  ]
+}
