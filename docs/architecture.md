@@ -2,7 +2,7 @@
 
 **Status:** Initial architecture baseline.
 
-**Scope note:** This describes the long-term OpenTrace Core baseline. The Relate hackathon build is a time-boxed track with its own verified decisions in [Hackathon Phase 1](hackathon-phase-1-relate.md); it does not retroactively replace this baseline or [ADR-0001](adr/0001-sqlite-initial-storage.md).
+**Scope note:** This document preserves the long-term OpenTrace Core baseline and [ADR-0001](adr/0001-sqlite-initial-storage.md). The current Relate product demo has a different, explicit scope: the graph and bounded local AI are core parts of the user experience, not optional side experiments. See [Hackathon Phase 1](hackathon-phase-1-relate.md) and the root README for implemented behavior. Do not treat the initial SQLite baseline as a decision to remove graph-grounded AI from the product.
 
 ## Goals
 
@@ -48,7 +48,7 @@ The first-source scope is the Instagram advertising-information folder inventory
 - Prefer transparent deterministic capabilities first: search, filtering, grouping, timelines, coverage summaries, and explicit relationships between records.
 - Keep provider-reported labels, recorded events, computed aggregates, and inferred interpretations distinguishable in both storage and presentation. Do not equate an exported event with attention, preference, intent, or causation.
 - Make gaps and uncertainty visible. An export may not contain the evidence needed to answer a question, and the system should be able to say so.
-- Treat local AI as deferred research, not a foundational dependency. Evaluate it only for a defined task against a deterministic baseline after retrieval and provenance are reliable. Any generated interpretation must be grounded in retrieved local records, cite its evidence, disclose uncertainty, and remain inspectable; no export data is sent to a cloud AI service.
+- Treat bounded local AI as a first-class interpretation capability built on graph retrieval and provenance—not as a replacement for them. Evaluate it for defined tasks against transparent baselines. Every generated interpretation must cite validated source records, disclose uncertainty, remain inspectable and reviewable, and avoid causal claims. Hosted AI, when offered, must be a distinct explicit opt-in with a clear disclosure of the bounded evidence sent.
 
 ## Operational and privacy boundaries
 
