@@ -37,10 +37,7 @@ def test_baselines_only_use_public_record_fields(tmp_path: Path) -> None:
 def test_size_sets_are_nested_and_platform_stratified(tmp_path: Path) -> None:
     dataset_root = tmp_path / "datasets"
     run.prepare_datasets(dataset_root)
-    records = {
-        size: run.load_public(dataset_root / size)
-        for size in ("small", "medium", "large")
-    }
+    records = {size: run.load_public(dataset_root / size) for size in ("small", "medium", "large")}
     ids = {size: {record["record_id"] for record in items} for size, items in records.items()}
 
     assert len(records["small"]) == 51
