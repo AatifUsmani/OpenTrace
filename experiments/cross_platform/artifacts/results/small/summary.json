@@ -1,0 +1,105 @@
+{
+  "dataset": "small",
+  "synthetic_only": true,
+  "analyzed_records": 51,
+  "date_span": [
+    "2025-01-08",
+    "2025-12-15"
+  ],
+  "platform_counts": {
+    "reddit": 11,
+    "amazon": 15,
+    "youtube": 12,
+    "instagram": 13
+  },
+  "methods": {
+    "deterministic_exact_token": {
+      "findings": 11,
+      "grounded_correct": 1,
+      "false_discoveries": 8,
+      "insufficient_evidence": 2,
+      "evidence_supported": 3,
+      "precision": 0.091,
+      "unique_claims": 11,
+      "unique_grounded_correct": 1,
+      "unique_false_discoveries": 8,
+      "unique_evidence_supported": 3,
+      "unique_precision": 0.273,
+      "eligible_truth_themes": 4,
+      "detected_truth_themes": 1,
+      "recall": 0.25,
+      "useful_grounded_findings": 0,
+      "explicit_trend_claims": 0,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 0,
+      "novel_beyond_baselines": 0
+    },
+    "semantic_curated_alias_lexicon": {
+      "findings": 2,
+      "grounded_correct": 2,
+      "false_discoveries": 0,
+      "insufficient_evidence": 0,
+      "evidence_supported": 2,
+      "precision": 1.0,
+      "unique_claims": 2,
+      "unique_grounded_correct": 2,
+      "unique_false_discoveries": 0,
+      "unique_evidence_supported": 2,
+      "unique_precision": 1.0,
+      "eligible_truth_themes": 4,
+      "detected_truth_themes": 2,
+      "recall": 0.5,
+      "useful_grounded_findings": 1,
+      "explicit_trend_claims": 0,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 0,
+      "novel_beyond_baselines": 0
+    },
+    "ollama_retrieval_synthesis": {
+      "findings": 3,
+      "grounded_correct": 0,
+      "false_discoveries": 2,
+      "insufficient_evidence": 1,
+      "evidence_supported": 1,
+      "precision": 0.0,
+      "unique_claims": 3,
+      "unique_grounded_correct": 0,
+      "unique_false_discoveries": 2,
+      "unique_evidence_supported": 1,
+      "unique_precision": 0.333,
+      "eligible_truth_themes": 4,
+      "detected_truth_themes": 0,
+      "recall": 0.0,
+      "useful_grounded_findings": 0,
+      "explicit_trend_claims": 0,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 0,
+      "novel_beyond_baselines": 0
+    }
+  },
+  "llm": [
+    {
+      "question": "1) What recurring interests have multi-service evidence and might be useful to explore? 2) Which supported themes appear to grow or fade over the year? Give dates and uncertainty. 3) Which apparent overlaps are weak, sparse, ambiguous, or misleading? Return at most 8 total findings, label each with question_type 1, 2, or 3, and avoid unsupported specifics.",
+      "model": "qwen3.5:9b",
+      "endpoint": "http://127.0.0.1:11434/api/chat",
+      "temperature": 0,
+      "context_tokens": 4096,
+      "max_output_tokens": 500,
+      "thinking": false,
+      "retrieval_candidate_count": 8,
+      "examples_per_candidate_max": 3,
+      "prompt_characters": 7922,
+      "wall_ms": 45259.3,
+      "prompt_tokens": 2849,
+      "generated_tokens": 466,
+      "raw_response": "{\n  \"findings\": [\n    {\n      \"question_type\": \"1\",\n      \"claim\": \"The term 'hostel' shows multi-service evidence (Instagram, YouTube) with observed activity in April, July, September, and December.\",\n      \"topic\": \"hostel\",\n      \"evidence_ids\": [\"syn-00819\", \"syn-00462\", \"syn-00328\"],\n      \"confidence\": 0.95,\n      \"evidence_type\": \"observed_activity\",\n      \"caveat\": \"Evidence is limited to specific saved/watch activities; no purchase or product-view data exists for this topic.\"\n    },\n    {\n      \"question_type\": \"2\",\n      \"claim\": \"Themes related to 'rainy', 'afternoon', and 'playlist' appear concentrated in months 5, 9, and 10, suggesting seasonal or weather-related interest.\",\n      \"topic\": \"weather/mood\",\n      \"evidence_ids\": [\"syn-00248\", \"syn-01252\", \"syn-00555\"],\n      \"confidence\": 0.85,\n      \"evidence_type\": \"observed_activity\",\n      \"caveat\": \"Counts are sparse and may reflect random variation rather than a true trend; uncertainty is high due to low record counts.\"\n    },\n    {\n      \"question_type\": \"3\",\n      \"claim\": \"Overlaps between 'camera', 'coffee', 'styling', and 'ready' are weak and potentially misleading as they all derive from the same phrase 'Camera-ready coffee table styling'.\",\n      \"topic\": \"home decor\",\n      \"evidence_ids\": [\"syn-00749\", \"syn-00652\", \"syn-01178\"],\n      \"confidence\": 0.7,\n      \"evidence_type\": \"observed_activity\",\n      \"caveat\": \"These terms are co-occurring within a single phrase; treating them as separate interests may be inaccurate.\"\n    }\n  ]\n}"
+    }
+  ],
+  "disclaimers": [
+    "No finding is evidence of causation or ad targeting.",
+    "AI outputs are measured against hidden synthetic truth and may hallucinate."
+  ]
+}

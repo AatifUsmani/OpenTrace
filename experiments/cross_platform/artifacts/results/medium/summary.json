@@ -1,0 +1,105 @@
+{
+  "dataset": "medium",
+  "synthetic_only": true,
+  "analyzed_records": 303,
+  "date_span": [
+    "2025-01-01",
+    "2025-12-27"
+  ],
+  "platform_counts": {
+    "instagram": 75,
+    "amazon": 85,
+    "youtube": 75,
+    "reddit": 68
+  },
+  "methods": {
+    "deterministic_exact_token": {
+      "findings": 30,
+      "grounded_correct": 1,
+      "false_discoveries": 29,
+      "insufficient_evidence": 0,
+      "evidence_supported": 1,
+      "precision": 0.033,
+      "unique_claims": 18,
+      "unique_grounded_correct": 1,
+      "unique_false_discoveries": 17,
+      "unique_evidence_supported": 1,
+      "unique_precision": 0.056,
+      "eligible_truth_themes": 8,
+      "detected_truth_themes": 1,
+      "recall": 0.125,
+      "useful_grounded_findings": 0,
+      "explicit_trend_claims": 0,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 0,
+      "novel_beyond_baselines": 0
+    },
+    "semantic_curated_alias_lexicon": {
+      "findings": 6,
+      "grounded_correct": 4,
+      "false_discoveries": 2,
+      "insufficient_evidence": 0,
+      "evidence_supported": 4,
+      "precision": 0.667,
+      "unique_claims": 6,
+      "unique_grounded_correct": 4,
+      "unique_false_discoveries": 2,
+      "unique_evidence_supported": 4,
+      "unique_precision": 0.667,
+      "eligible_truth_themes": 8,
+      "detected_truth_themes": 4,
+      "recall": 0.5,
+      "useful_grounded_findings": 1,
+      "explicit_trend_claims": 0,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 0,
+      "platform_claim_mismatches": 0,
+      "novel_beyond_baselines": 0
+    },
+    "ollama_retrieval_synthesis": {
+      "findings": 3,
+      "grounded_correct": 0,
+      "false_discoveries": 3,
+      "insufficient_evidence": 0,
+      "evidence_supported": 0,
+      "precision": 0.0,
+      "unique_claims": 3,
+      "unique_grounded_correct": 0,
+      "unique_false_discoveries": 3,
+      "unique_evidence_supported": 0,
+      "unique_precision": 0.0,
+      "eligible_truth_themes": 8,
+      "detected_truth_themes": 0,
+      "recall": 0.0,
+      "useful_grounded_findings": 0,
+      "explicit_trend_claims": 1,
+      "correct_directional_trend_claims": 0,
+      "evidence_type_mismatches": 2,
+      "platform_claim_mismatches": 1,
+      "novel_beyond_baselines": 0
+    }
+  },
+  "llm": [
+    {
+      "question": "1) What recurring interests have multi-service evidence and might be useful to explore? 2) Which supported themes appear to grow or fade over the year? Give dates and uncertainty. 3) Which apparent overlaps are weak, sparse, ambiguous, or misleading? Return at most 8 total findings, label each with question_type 1, 2, or 3, and avoid unsupported specifics.",
+      "model": "qwen3.5:9b",
+      "endpoint": "http://127.0.0.1:11434/api/chat",
+      "temperature": 0,
+      "context_tokens": 4096,
+      "max_output_tokens": 500,
+      "thinking": false,
+      "retrieval_candidate_count": 8,
+      "examples_per_candidate_max": 3,
+      "prompt_characters": 8186,
+      "wall_ms": 58448.1,
+      "prompt_tokens": 2925,
+      "generated_tokens": 483,
+      "raw_response": "{\n  \"findings\": [\n    {\n      \"question_type\": \"1\",\n      \"claim\": \"The term 'coffee' exhibits multi-service evidence across Amazon, Instagram, Reddit, and YouTube with observed activities including product views, saved items, and watch activity.\",\n      \"topic\": \"coffee\",\n      \"evidence_ids\": [\"syn-01147\", \"syn-01180\", \"syn-00749\"],\n      \"confidence\": 0.95,\n      \"evidence_type\": \"observed_activity\",\n      \"caveat\": \"Counts represent term frequency in synthetic records, not purchase volume or causal interest strength.\"\n    },\n    {\n      \"question_type\": \"2\",\n      \"claim\": \"The theme 'hostel' shows growth from January through December 2025 with peaks in months 10-12, while 'language' activity fluctuates significantly between months.\",\n      \"topic\": \"hostel/language\",\n      \"evidence_ids\": [\"syn-00972\", \"syn-01377\", \"syn-01697\", \"syn-00198\"],\n      \"confidence\": 0.85,\n      \"evidence_type\": \"trend_observation\",\n      \"caveat\": \"Monthly counts are synthetic term occurrences; no causal link to real-world seasonal trends is inferred.\"\n    },\n    {\n      \"question_type\": \"3\",\n      \"claim\": \"The terms 'table', 'coffee', and 'styling' share identical record IDs (syn-01147, syn-01180, syn-00749) suggesting overlapping evidence for distinct topics.\",\n      \"topic\": \"overlap_analysis\",\n      \"evidence_ids\": [\"syn-01147\", \"syn-01180\", \"syn-00749\"],\n      \"confidence\": 0.6,\n      \"evidence_type\": \"record_overlap\",\n      \"caveat\": \"Overlap is due to synthetic record generation containing multiple keywords; does not imply a single user interest in all terms simultaneously.\"\n    }\n  ]\n}"
+    }
+  ],
+  "disclaimers": [
+    "No finding is evidence of causation or ad targeting.",
+    "AI outputs are measured against hidden synthetic truth and may hallucinate."
+  ]
+}

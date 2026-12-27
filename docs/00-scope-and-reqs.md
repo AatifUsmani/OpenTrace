@@ -1,4 +1,4 @@
-> **Document scope:** This is the long-term OpenTrace Core product and requirements baseline. The time-boxed Relate hackathon build is a separate implementation track; its verified inventory, choices, and limits are in [Hackathon Phase 1](hackathon-phase-1-relate.md). Where a hackathon implementation choice differs from this baseline, the difference is scoped to the hackathon and does not silently rewrite the long-term project decision.
+> **Document scope:** This is the long-term OpenTrace Core requirements baseline, not a statement that graph or AI are optional in the current product. The current app treats Relate and bounded, evidence-grounded AI as core capabilities; see [Hackathon Phase 1](hackathon-phase-1-relate.md) and the root README for implemented behavior. Differences in storage or opt-in hosted mode remain scoped to the demo and do not silently rewrite the long-term baseline.
 
 ## 1. Problem and user value
 
@@ -35,11 +35,11 @@ These are examples of meaningful investigations—not promises that every provid
 
 Users may begin with a broad curiosity (“what is in this archive?”) or a focused question (“why is this category present?”). The interface should support both: guided discovery for people who do not know where to start, and search/filter/question-driven exploration for people who do. A useful answer may be “the export does not contain enough evidence to answer that.”
 
-### Deterministic analysis; AI later maybe
+### Transparent analysis and graph-grounded AI
 
-The initial system should make data understandable through reliable parsing, normalization, search, filters, aggregation, timelines, and explicit relationships. A future **local AI research path** may be evaluated only after the canonical data and provenance are reliable and there is a specific measurable task where it improves on deterministic tools—for example, helping users phrase questions, grouping related evidence, or producing a plain-language explanation of already retrieved records.
+The system should make data understandable through reliable parsing, normalization, search, filters, aggregation, timelines, and explicit relationships. Deterministic calculations and graph-grounded AI are complementary product capabilities: the former makes transparent results reproducible; the latter can help users discover possible semantic connections across retrieved records.
 
-Any future AI-generated answer must be constrained to retrieved local records, cite those records, separate source facts from interpretation, disclose uncertainty and missing coverage, and allow the user to inspect the evidence. It must not invent provider intent, diagnose the user, or turn provider-supplied categories into asserted personal traits. AI is a research direction, not a Phase 1/2 dependency or a promise that such analysis will be feasible or accurate.
+AI-generated answers must be constrained to bounded graph retrieval, cite validated records, separate source facts from interpretation, disclose uncertainty and missing coverage, and allow the user to inspect and review each suggestion. AI must not invent provider intent, diagnose the user, turn provider-supplied categories into asserted personal traits, or claim causation from co-occurrence. AI is not permitted to execute arbitrary graph queries or write unvalidated relationships.
 
 ## 2. Scope
 
@@ -56,7 +56,7 @@ OpenTrace Core is a local-first foundation for importing and understanding user-
 - Scraping data brokers or other sites for information about people.
 - Collecting provider account credentials.
 - Automating data-removal requests.
-- Cloud storage, hosted processing, or SaaS.
+- Cloud storage, hosted processing, or SaaS in the long-term Core baseline. The current demo's separately disclosed, user-opted-in hosted answer mode is an implementation exception, not the default processing path.
 - Claims that a provider export is complete or reveals everything the provider knows.
 
 ## 3. Functional requirements

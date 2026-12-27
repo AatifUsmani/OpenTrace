@@ -1,0 +1,21 @@
+{
+  "synthetic_only": true,
+  "seed": 20261253,
+  "record_count": 51,
+  "requested_base_records": 50,
+  "platforms": [
+    "instagram",
+    "youtube",
+    "reddit",
+    "amazon"
+  ],
+  "public_files": [
+    "instagram.json",
+    "youtube.json",
+    "reddit.json",
+    "amazon.json"
+  ],
+  "held_out_file": "ground_truth.json",
+  "sampled_from": "medium",
+  "sampling": "stratified by platform without replacement; duplicate probes regenerated"
+}
